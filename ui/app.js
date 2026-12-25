@@ -594,7 +594,7 @@ function settings() {
     h('section', { cls: 'set' }, h('h3', {}, info.user ? info.user.email : 'No account'),
       h('label', { cls: 'line', style: 'margin:6px 0' }, 'Your name', h('input', { cls: 'box', style: 'flex:1', value: S.profile.name || '', onchange: (e) => rename(e.target.value.trim()) })),
       h('p', { id: 'sync' }, info.user ? syncText() : 'Your notes are only on this computer. With a Google account they are saved in your Drive and open on your other computers.'),
-      info.user ? h('div', { cls: 'row' }, h('button', { cls: 'btn sm', onclick: () => api.syncNow() }, 'Sync now'), h('button', { cls: 'btn sm', onclick: async () => { save(true); sheet.close(); try { apply(await api.signOut()); } catch (e) { return toast(e.message); } swap(); } }, 'Sign out')) : googleBtn()),
+      info.user ? h('div', { cls: 'row' }, h('button', { cls: 'btn sm', onclick: () => api.syncNow() }, 'Sync now'), h('button', { cls: 'btn sm', onclick: async () => { save(true); try { apply(await api.signOut()); } catch (e) { sheet.close(); return toast(e.message); } sheet.close(); swap(); } }, 'Sign out')) : googleBtn()),
     h('section', { cls: 'set' }, h('h3', {}, 'Claude'),
       h('p', {}, linked() ? `Connected, last visit: ${ago(info.claude.at)}.` : 'It asks you questions, puts together goals and steps and writes them here.'),
       h('div', { cls: 'row' }, claudeBtn(linked() ? 'Plan goals' : 'Connect Claude', 'plan'), info.claude?.on && h('button', { cls: 'btn sm', onclick: async () => { await api.claudeOff(); info.claude = { on: false, at: 0 }; settings(); } }, 'Disconnect'))),
@@ -636,7 +636,7 @@ function render() {
   drawn = place(); $('.tab[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 function apply(snap) {
-  if (info.account && !snap.account) { tab = 'today'; query = ''; drafts = {}; run = null; localStorage.removeItem('run'); Fire.stop(); } // the next person starts clean
+  if (info.account && !snap.account) { tab = 'today'; query = ''; drafts = {}; view.replaceChildren(); run = null; localStorage.removeItem('run'); Fire.stop(); } // the next person starts clean
   info = snap; info.places ||= {}; S = snap.state; $('#toast').classList.remove('on'); if (!feed && info.account) setTimeout(() => news(), 50); goalId = day = month = null;
 }
 const typing = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
