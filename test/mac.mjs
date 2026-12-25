@@ -7,7 +7,7 @@ import assert from 'node:assert';
 
 const APP = '/Applications/Savepoint.app', BIN = `${APP}/Contents/MacOS/Savepoint`, DATA = path.join(os.homedir(), 'Library/Application Support/Savepoint'), PORT = '--remote-debugging-port=9333';
 const sh = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const until = async (what, fn, ms = 30_000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(300)) try { const v = await fn(); if (v) return v; } catch { /* not yet */ } throw new Error(`Timed out: ${what}`); };
+const until = async (what, fn, ms = 30_000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(300)) try { const v = await fn(); if (v) return v; } catch { /* not yet */ } shot('timeout'); throw new Error(`Timed out: ${what}`); };
 const alive = () => { try { return sh('pgrep', '-f', BIN).split('\n').length > 0; } catch { return false; } };
 const step = (name, v = 'ok') => console.log(`${name}: ${typeof v === 'string' ? v : JSON.stringify(v)}`);
 fs.mkdirSync('dist/shots', { recursive: true }); const shot = (name) => { try { sh('screencapture', '-x', `dist/shots/${name}.png`); } catch (e) { step('no screenshot', e.message); } };
@@ -23,6 +23,7 @@ const quit = async () => { sh('osascript', '-e', 'quit app "Savepoint"'); await 
 const volume = sh('hdiutil', 'attach', '-nobrowse', 'dist/Savepoint.dmg').match(/\/Volumes\/.+$/m)[0];
 sh('rm', '-rf', APP); sh('cp', '-R', `${volume}/Savepoint.app`, '/Applications/'); step('disk image', fs.readdirSync(volume).filter((f) => f[0] !== '.')); sh('hdiutil', 'detach', volume);
 step('processors', sh('lipo', '-archs', BIN)); assert.match(sh('lipo', '-archs', BIN), /x86_64 arm64|arm64 x86_64/);
+step('needs macOS', sh('plutil', '-extract', 'LSMinimumSystemVersion', 'raw', `${APP}/Contents/Info.plist`)); step('size, bytes', String(fs.statSync('dist/Savepoint.dmg').size));
 sh('codesign', '--verify', '--deep', '--strict', APP); step('signature');
 
 sh('open', '-a', APP, '--args', PORT); let run = await page();
@@ -35,15 +36,15 @@ await run(`for (const [id, v] of [['n', 'Lena'], ['g', 'Open my own studio'], ['
 await run(`document.querySelector('#had').value = '400'; document.querySelector('.had button').click()`); await sleep(1500);
 step('hours', await run(`document.querySelector('.sum b').textContent`)); assert.equal(await run(`document.querySelector('.sum b').textContent`), '400');
 const bar = await run(`({ controls: navigator.windowControlsOverlay.getTitlebarAreaRect().x, icon: document.querySelector('#bar img').getBoundingClientRect().x })`); step('window buttons end, title starts', bar); assert.ok(bar.controls > 40 && bar.icon >= bar.controls);
-shot('home');
+await sleep(5000); shot('home');
 
 const list = await run('api.programs()'), find = (n) => list.find((a) => a.name === n); step('programs', `${list.length}, first: ${list.slice(0, 6).map((a) => a.name).join(', ')}`);
 assert.ok(find('Terminal') && find('Safari'));
 const pics = await run(`api.icons(${JSON.stringify([find('Terminal').target, find('Safari').target])})`); step('icons', Object.values(pics).map((p) => p?.length)); assert.ok(Object.values(pics).every((p) => p?.length > 1000));
 
-// Work by hand is on, so the time is counted even though nobody touches this computer.
-await run('api.focus(true)'); const seen = async () => Object.values((await run('api.init()')).state.sessions).map((s) => s.app);
-for (const [app, name] of [['Terminal', 'Terminal'], ['Safari', 'Other apps'], ['Savepoint', 'Savepoint']]) { sh('open', '-a', app); await until(`${app} in front`, async () => (await seen()).includes(name), 20_000); step('in front', app); }
+// Work by hand is on, so the clock runs although nobody touches this computer. Without a person an app that is not for work has no name.
+await run('api.focus(true)');
+for (const [app, name] of [['Terminal', 'Terminal'], ['Safari', ''], ['Savepoint', 'Savepoint']]) { sh('open', '-a', app); await until(`${app} in front`, async () => (await run('api.init()')).work.app === name, 20_000); step('in front', app); }
 await run('api.focus(false)');
 
 await run('api.quick({ text: "Ask about fonts", mode: "" })'); await sleep(700); shot('island');
