@@ -6,7 +6,7 @@ import path from 'node:path';
 import assert from 'node:assert';
 
 const APP = '/Applications/Savepoint.app', BIN = `${APP}/Contents/MacOS/Savepoint`, DATA = path.join(os.homedir(), 'Library/Application Support/Savepoint'), PORT = '--remote-debugging-port=9333';
-const sh = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sh = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120_000 }).trim(), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (what, fn, ms = 30_000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(300)) try { const v = await fn(); if (v) return v; } catch { /* not yet */ } shot('timeout'); throw new Error(`Timed out: ${what}`); };
 const alive = () => { try { return sh('pgrep', '-f', BIN).split('\n').length > 0; } catch { return false; } };
 const step = (name, v = 'ok') => console.log(`${name}: ${typeof v === 'string' ? v : JSON.stringify(v)}`);
@@ -63,6 +63,6 @@ if (os.arch() === 'arm64') { spawn('arch', ['-x86_64', BIN, PORT], { detached: t
 const logs = path.join(os.homedir(), 'Library/Logs/DiagnosticReports'), crashes = fs.existsSync(logs) ? fs.readdirSync(logs).filter((f) => /^Savepoint/.test(f)) : []; step('crashes', crashes); assert.equal(crashes.length, 0);
 
 // What a person sees after a download: macOS has to stop it as an unknown app, not call it damaged.
-sh('xattr', '-w', '-r', 'com.apple.quarantine', `0081;${Math.floor(Date.now() / 1000).toString(16)};Safari;`, APP); try { sh('open', '-a', APP); } catch { /* blocked */ } await sleep(4000); shot('gatekeeper');
+sh('xattr', '-w', '-r', 'com.apple.quarantine', `0081;${Math.floor(Date.now() / 1000).toString(16)};Safari;`, APP); spawn('open', ['-a', APP], { stdio: 'ignore' }); /* waits for a click on the warning */ await sleep(8000); shot('gatekeeper');
 let verdict = ''; try { sh('spctl', '-a', '-vv', APP); } catch (e) { verdict = e.stderr.trim(); } step('Gatekeeper', verdict);
 process.exit(0);

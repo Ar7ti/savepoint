@@ -30,6 +30,7 @@ jobs:
           CSC_FOR_PULL_REQUEST: true
       - run: npm test
       - name: Open the built app
+        timeout-minutes: 8
         run: node test/mac.mjs
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
