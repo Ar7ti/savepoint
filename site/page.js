@@ -1,71 +1,42 @@
 const $ = (q) => document.querySelector(q), all = (q) => [...document.querySelectorAll(q)], wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (x) => Math.min(1, Math.max(0, x));
-const seen = (el, fn, opt) => el && new IntersectionObserver(([e]) => fn(e.isIntersecting), opt).observe(el);
-const START = document.body.dataset.mood, lite = still || matchMedia('(max-width: 760px)').matches; // phones get still pictures instead of the live lake
-const story = $('#story'), sun = $('#sun'), tilt = $('#tilt');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const seen = (el, fn, threshold = 0) => el && new IntersectionObserver(([e]) => fn(e.isIntersecting), { threshold }).observe(el);
+const once = (el, fn, threshold) => { let done = still; seen(el, (on) => { if (on && !done) { done = true; fn(); } }, threshold); };
+const hm = (m) => `${m >= 60 ? `${Math.floor(m / 60)} h ` : ''}${Math.round(m % 60)} min`;
 
-// The live lake. Scrolling, the sun slider and links with data-look set the time of day.
-const lake = { scene: null, look: null, k: 0, hour: null };
-const DAY = [[0, 'night'], [6, 'night'], [7.5, 'morning'], [10, 'morning'], [11.5, 'day'], [15, 'day'], [16.5, 'evening'], [20, 'evening'], [21.5, 'night'], [24, 'night']];
-const clock = (h) => `${String(Math.floor(h) % 24).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}`;
-const at = (h) => { const i = Math.max(1, DAY.findIndex(([x]) => x >= h)), [a, from] = DAY[i - 1], [b, to] = DAY[i]; return { from, to, k: from === to ? 0 : (h - a) / (b - a) }; };
-const parts = all('main [data-mood]');
-function mood() {
-  if (lake.hour !== null) return at(lake.hour);
-  let from = START, to = from, k = 0;
-  for (const s of parts) { const x = clamp((innerHeight - s.getBoundingClientRect().top) / (innerHeight * .8)); if (!x) break; [from, to, k] = [k < 1 ? from : to, s.dataset.mood, x]; }
-  return { from, to, k };
-}
-function scroll() {
-  const h = innerHeight; $('#bg').style.setProperty('--dim', sun ? clamp(scrollY / h - .3) : clamp(scrollY / (h * .9)));
-  if (tilt) tilt.style.setProperty('--p', still ? 1 : clamp((h * .98 - tilt.parentElement.getBoundingClientRect().top) / (h * .8)));
-  if (story) {
-    const r = story.getBoundingClientRect(), p = clamp(-r.top / (r.height - h)), i = Math.min(3, Math.floor(p * 4)), inside = r.top < h * .5 && r.bottom > h * .5;
-    for (const set of [all('.beat'), all('.shots .win')]) set.forEach((el, n) => { el.classList.toggle('now', n === i && r.top < h * .5); el.classList.toggle('past', n < i); });
-    const hour = 8.67 + p * 14.2; $('#clock').textContent = clock(hour); lake.hour = inside ? hour : null;
+// A year of example days
+const year = $('#year');
+if (year) {
+  let r = 11; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, start = new Date(2025, 11, 29), text = $('#day'), rest = text.textContent;
+  for (let i = 0; i < 52 * 7; i++) {
+    const d = new Date(start); d.setDate(d.getDate() + i);
+    const m = rnd() < (i % 7 > 4 ? .75 : .22) ? 0 : Math.round(30 + rnd() * (120 + i * .6)), c = document.createElement('i');
+    c.style.cssText = `--c:${Math.floor(i / 7)};--v:${m ? .25 + Math.min(.75, m / 330) : 0}`; c.dataset.t = `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}: ${m ? hm(m) : 'a day off'}`; year.append(c);
   }
-  if (lite) { const m = mood(); document.body.dataset.mood = m.k < .5 ? m.from : m.to; }
+  year.onpointerover = (e) => { if (e.target.dataset.t) text.textContent = e.target.dataset.t; }; year.onpointerleave = () => { text.textContent = rest; };
 }
-addEventListener('scroll', scroll, { passive: true }); addEventListener('resize', scroll); scroll();
+for (const el of all('.see')) seen(el, (on) => on && el.classList.add('on'), .15);
 
-if (!lite) try {
-  Scene.prototype.sync = async function () {}; // the page sets the time, not the clock
-  const scene = lake.scene = new Scene($('#cv')), size = scene.resize, draw = scene.frame, [Z, X, Y] = document.body.dataset.cam.split(',').map(Number);
-  let base = scene.fit, zoom = 1, prev = 0; if (document.referrer.startsWith(location.origin)) scene.fade = 1;
-  scene.resize = function () { size.call(this); base = this.fit; }; scene.setStars(14);
-  scene.frame = function (ms) {
-    const dt = Math.min(.05, (ms - prev) / 1000); prev = ms;
-    zoom += (Z + clamp(scrollY / innerHeight / 1.4) * .38 - zoom) * Math.min(1, dt * 1.7);
-    this.fit = [base[0] + (X - base[0]) * (1 - 1 / zoom), base[1] + (Y - base[1]) * (1 - 1 / zoom), base[2] / zoom, base[3] / zoom];
-    const m = mood(), near = m.k < .5 ? m.from : m.to; lake.k = clamp(lake.k + (lake.on ? dt : -dt) * 1.8);
-    this.ph = lake.k && this.tex[lake.look] ? { from: near, to: lake.look, k: lake.k * lake.k * (3 - 2 * lake.k) } : m;
-    if (!this.tex[this.ph.from] || !this.tex[this.ph.to]) this.ph = { from: START, to: START, k: 0 };
-    draw.call(this, ms);
-  };
-  Promise.all([START, 'fire', 'tent', 'data'].map((n) => scene.load(n))).then(() => {
-    scene.ph = { from: START, to: START, k: 0 }; $('#bg').classList.add('on');
-    return Promise.all(['evening', 'night', 'morning', 'day'].map((n) => scene.load(n)));
-  });
-  for (const a of all('[data-look]')) { a.onpointerenter = () => { lake.look = a.dataset.look; lake.on = true; }; a.onpointerleave = () => { lake.on = false; }; }
-  for (const a of all('[data-flare]')) {
-    const burst = (n) => { for (let i = 0; i < n; i++) scene.sparks.push({ x: (Math.random() - .5) * .04, y: -.05, vx: (Math.random() - .5) * .16, vy: -.1 - Math.random() * .3, a: 1, p: Math.random() * 6 }); };
-    a.addEventListener('pointerenter', () => { scene.level = 1.9; burst(45); }); a.addEventListener('pointerleave', () => { scene.level = 1; }); a.addEventListener('click', () => burst(160));
-  }
-} catch { lake.scene = null; }
-
-for (const el of all('.see, .huge')) seen(el, (on) => on && el.classList.add('in'), { threshold: .25 });
-
-// Home: the island counts and the screens change
-const timer = $('[data-timer]');
-if (timer && !still) { let m = 145; setInterval(() => { m++; timer.textContent = `${Math.floor(m / 60)} h ${m % 60} min`; }, 4000); }
+// Home: screens change by themselves until you pick one
 const tabs = $('#tabs');
 if (tabs) {
-  const b = [...tabs.children], w = [...tilt.children], show = (i) => { b.forEach((x, n) => x.setAttribute('aria-pressed', n === i)); w.forEach((x, n) => x.classList.toggle('now', n === i)); };
-  b.forEach((x, i) => { x.onclick = () => show(i); }); tabs.addEventListener('animationend', () => show((b.findIndex((x) => x.getAttribute('aria-pressed') === 'true') + 1) % b.length));
-  seen(tabs, (on) => tabs.classList.toggle('live', on));
+  const b = [...tabs.children], w = [...$('#win').children], show = (i) => { b.forEach((x, n) => x.setAttribute('aria-pressed', n === i)); w.forEach((x, n) => x.classList.toggle('now', n === i)); };
+  let mine = false; b.forEach((x, i) => { x.onclick = () => { mine = true; show(i); }; });
+  tabs.addEventListener('animationend', () => mine || show((b.findIndex((x) => x.getAttribute('aria-pressed') === 'true') + 1) % b.length)); seen($('#win'), (on) => tabs.classList.toggle('live', on), .3);
 }
+const log = $('#log');
+if (log && !still) { const li = [...log.children]; li.forEach((x) => x.classList.add('wait')); once(log, async () => { for (const x of li) { x.classList.remove('wait'); await wait(420); } }, .25); }
 
-// Features: the quick line types things that really work in it
+// Features: the step card works like the one in the app
+const step = $('#step');
+if (step) {
+  const list = [['Make the first website mockup', 'opening Figma and drawing the grid'], ['Set a price and send the offer', 'looking up what others charge'], ['Deliver the first order', 'writing the client one message']], isle = $('#isle'), btn = $('#work');
+  let i = 0, sec = 0, on = false; const face = () => { isle.classList.toggle('on', on); btn.lastElementChild.textContent = on ? 'Pause' : 'Start working'; btn.querySelector('use').setAttribute('href', `icons.svg#${on ? 'pause' : 'play'}`); };
+  btn.onclick = () => { on = !on; face(); }; setInterval(() => { if (on) isle.lastElementChild.textContent = `${Math.floor(++sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }, 1000);
+  $('#fin').onclick = async () => { step.classList.add('swap'); await wait(still ? 0 : 230); i = (i + 1) % 3; step.style.setProperty('--p', .4 + i * .2); step.querySelector('strong').textContent = isle.querySelector('b').textContent = list[i][0]; step.querySelector('p span').textContent = list[i][1]; step.classList.remove('swap'); };
+  once(step, async () => { await wait(900); if (!on && !sec) { on = true; face(); } }, .6);
+}
+once($('#apps'), () => { const t0 = performance.now(), b = all('#apps b'); (function f(t) { const k = Math.min(1, Math.max(0, (t - t0) / 1500)), e = 1 - (1 - k) ** 4; b.forEach((x) => { x.textContent = hm(x.dataset.m * e); }); if (k < 1) requestAnimationFrame(f); })(t0); }, .3);
 const typed = $('#typed');
 if (typed && !still) {
   const say = [['done', 'Closes the step and lines up the next one'], ['The client picked the theme herself', 'Enter: goes to your diary'], ['Send the bakery a quote', 'Ctrl + Enter: adds a step to the goal']], keys = all('kbd'), bar = $('.bar');
@@ -73,8 +44,8 @@ if (typed && !still) {
   (async () => { for (let i = 0; ; i = (i + 1) % say.length) {
     while (!on) await wait(200);
     bar.classList.add('off'); $('#hint').textContent = ''; await wait(350); typed.textContent = '';
-    for (const k of keys) { k.classList.add('hit'); await wait(130); } bar.classList.remove('off'); await wait(180); keys.forEach((k) => k.classList.remove('hit')); await wait(300);
-    for (let n = 1; n <= say[i][0].length; n++) { typed.textContent = say[i][0].slice(0, n); await wait(45); } $('#hint').textContent = say[i][1]; await wait(2600);
+    for (const k of keys) { k.classList.add('hit'); await wait(110); } bar.classList.remove('off'); await wait(160); keys.forEach((k) => k.classList.remove('hit')); await wait(250);
+    for (let n = 1; n <= say[i][0].length; n++) { typed.textContent = say[i][0].slice(0, n); await wait(42); } $('#hint').textContent = say[i][1]; await wait(2600);
   } })();
 }
 
@@ -83,19 +54,12 @@ const talk = $('#talk');
 if (talk) {
   const rows = [...talk.children], goal = $('.goal'), undo = $('#undo'), said = $('#said');
   undo.onclick = () => { const back = goal.classList.toggle('wait'); undo.textContent = back ? 'Put back' : 'Undo'; said.textContent = back ? 'Undone, nothing was added' : 'Claude added 1 goal and 5 steps'; };
-  if (!still) {
-    rows.forEach((r) => r.classList.add('wait')); let played = false;
-    seen(talk, async (on) => { if (!on || played) return; played = true; await wait(900);
-      for (const r of rows) { const it = r.className.startsWith('it'); if (it) r.classList.add('think'); r.classList.remove('wait'); if (it) { await wait(1000); r.classList.remove('think'); } await wait(r === goal ? 1000 : it ? 1100 : 800); } }, { threshold: .2 });
-  }
+  if (!still) { undo.disabled = true; rows.forEach((r) => r.classList.add('wait')); }
+  once(talk, async () => { await wait(700); for (const r of rows) { const it = r.className.startsWith('it'); if (it) r.classList.add('think'); r.classList.remove('wait'); if (it) { await wait(900); r.classList.remove('think'); } await wait(r === goal ? 900 : it ? 900 : 650); } undo.disabled = false; }, .2);
 }
 
-// Source: the sun slider and the terminal
-if (sun) { const set = () => { lake.hour = +sun.value; $('#hour').value = clock(lake.hour); scroll(); }; sun.oninput = set; set(); }
 const term = $('#term code');
 if (term && !still) {
-  const walk = document.createTreeWalker(term, NodeFilter.SHOW_TEXT), nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
-  for (const n of nodes) n.replaceWith(...[...n.data].map((c) => Object.assign(document.createElement('span'), { className: 'ch', textContent: c })));
-  let played = false;
-  seen(term, async (on) => { if (!on || played) return; played = true; let last; for (const c of all('#term .ch')) { last?.classList.remove('cur'); c.classList.remove('ch'); if (c.textContent !== '\n') c.classList.add('cur'); last = c; await wait(c.textContent === '\n' ? 380 : 24); } }, { threshold: .4 });
+  term.replaceChildren(...[...term.textContent].map((c) => Object.assign(document.createElement('span'), { className: 'ch', textContent: c })));
+  once(term, async () => { await wait(500); let last; for (const c of all('#term .ch')) { last?.classList.remove('cur'); c.classList.remove('ch'); if (c.textContent !== '\n') c.classList.add('cur'); last = c; await wait(c.textContent === '\n' ? 320 : 22); } }, .3);
 }

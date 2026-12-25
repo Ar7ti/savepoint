@@ -4,52 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <base href="../">
-<title>Savepoint and Claude: plan your path</title>
+<title>Savepoint and Claude</title>
 <meta name="description" content="Connect your own Claude app. It asks you questions, breaks your goals into steps and writes them to Savepoint.">
 <link rel="canonical" href="https://ar7ti.github.io/savepoint/claude/">
-<meta property="og:title" content="Savepoint and Claude: plan your path">
+<meta property="og:title" content="Savepoint and Claude">
 <meta property="og:description" content="Connect your own Claude app. It asks you questions, breaks your goals into steps and writes them to Savepoint.">
 <meta property="og:image" content="https://ar7ti.github.io/savepoint/shots/cover.jpg">
-<meta name="theme-color" content="#1b1320">
+<meta name="theme-color" content="#0a0a0b">
 <link rel="icon" href="icon.png">
 <link rel="preload" href="fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script>{const c=document.documentElement.classList;c.add('js');addEventListener('pageswap',()=>c.add('vt'));addEventListener('pagereveal',(e)=>{c.toggle('vt',!!e.viewTransition);e.viewTransition?.finished.then(()=>c.remove('vt'))})}</script>
+<script>document.documentElement.classList.add('js')</script>
 </head>
-<body data-mood="night" data-cam="1.22,.5,.1">
-<div id="bg" aria-hidden="true"><canvas id="cv"></canvas></div>
-<header class="top"><a href="./" class="logo"><img src="icon.png" alt="" width="34" height="34">Savepoint</a>
-<nav aria-label="Pages"><a href="features/">Features</a><a href="claude/" aria-current="page">Claude</a><a href="source/">Source code</a><a href="download/">Download</a></nav>
-<a class="gh" href="https://github.com/Ar7ti/savepoint" aria-label="Savepoint on GitHub"><svg width="22" height="22" aria-hidden="true"><use href="icons.svg#gh"/></svg></a></header>
-<main>
-  <section class="plan" data-mood="night">
-    <div class="say">
-      <h1><span class="ln"><span style="--i:0">Say what</span></span> <span class="ln"><span style="--i:1">you want.</span></span> <span class="ln"><span style="--i:2">Get a route.</span></span></h1>
-      <p class="up" style="--i:4">Connect your own Claude app. It asks you questions, breaks your goal into steps and writes them to Savepoint.</p>
-    </div>
-    <div class="talk" id="talk">
-      <p class="me">I want to open my own studio but don’t know where to start</p>
-      <p class="it">What do you already have: past work, clients you know, free evenings?</p>
-      <p class="me">Two projects and a friend who runs a bakery</p>
-      <p class="it">Then she could be your first client. Here are five steps, shall I write them down?</p>
-      <p class="me">Yes</p>
-      <div class="goal"><b>Open my own studio</b><ol><li style="--i:0">Build a portfolio of two projects</li><li style="--i:1">Talk to the bakery</li><li style="--i:2">Make the first website mockup</li><li style="--i:3">Set a price and send the offer</li><li style="--i:4">Deliver the first order</li></ol></div>
-      <div class="done"><span id="said" aria-live="polite">Claude added 1 goal and 5 steps</span><button type="button" id="undo">Undo</button></div>
-    </div>
-  </section>
-  <section class="auto" data-mood="evening">
-    <h2 class="see">Connect it once</h2>
-    <ol class="steps">
-      <li class="see"><b>Press Connect Claude</b><span>It is in Savepoint settings, and it hands the extension to your Claude app.</span></li>
-      <li class="see"><b>Press Install in Claude</b><span>Claude shows what the extension can do before you agree.</span></li>
-      <li class="see"><b>Press Enter</b><span>The first message is already written.</span></li>
-    </ol>
-    <p class="lead see">Claude reads your goals, diary and time only when you ask it for help. Anything it writes can be undone with one button.</p>
-  </section>
-  <a class="next" href="source/"><span>Next</span><b>Look inside</b><svg width="64" height="64" aria-hidden="true"><use href="icons.svg#go"/></svg></a>
+<body>
+<header><div class="in"><a href="./" class="logo"><img src="icon.png" alt="" width="24" height="24">Savepoint</a>
+<nav aria-label="Pages"><a href="features/">Features</a><a href="claude/" aria-current="page">Claude</a><a href="source/">Source code</a><a href="download/">Download</a><a class="gh" href="https://github.com/Ar7ti/savepoint" aria-label="Savepoint on GitHub"><svg width="18" height="18" aria-hidden="true"><use href="icons.svg#gh"/></svg></a></nav></div></header>
+<main class="in">
+<section class="two talks">
+  <div><h1>Plan it with<br>your own Claude.</h1><p>Say what you want. Claude asks a few questions, breaks the goal into steps and writes them to Savepoint. It runs in your Claude app, under your account.</p></div>
+  <div class="talk" id="talk">
+    <p class="me">I want to open my own studio but don’t know where to start</p>
+    <p class="it">What do you already have: past work, clients you know, free evenings?</p>
+    <p class="me">Two projects and a friend who runs a bakery</p>
+    <p class="it">Then she could be your first client. Here are five steps, shall I write them down?</p>
+    <p class="me">Yes</p>
+    <div class="goal"><b>Open my own studio</b><ol><li style="--i:0">Build a portfolio of two projects</li><li style="--i:1">Talk to the bakery</li><li style="--i:2">Make the first website mockup</li><li style="--i:3">Set a price and send the offer</li><li style="--i:4">Deliver the first order</li></ol></div>
+    <div class="done"><span id="said" aria-live="polite">Claude added 1 goal and 5 steps</span><button type="button" id="undo">Undo</button></div>
+  </div>
+</section>
+<section><h2 class="see">Connect it once</h2>
+<ol class="nums"><li class="see"><b>Press Connect Claude</b><span>It is in Savepoint settings, and it hands the extension to your Claude app.</span></li><li class="see"><b>Press Install in Claude</b><span>Claude shows what the extension can do before you agree.</span></li><li class="see"><b>Press Enter</b><span>The first message is already written.</span></li></ol></section>
+<section class="split see"><h2>Only when you ask</h2><p>Claude reads your goals, diary and time only when you ask it for help. Anything it writes can be undone with one button.</p></section>
 </main>
-<footer><span>Kirill Jegosin, Finland</span><a href="https://github.com/Ar7ti/savepoint">GitHub</a><a href="privacy/">Privacy policy</a><a href="mailto:kirill@jegosin.fi">kirill@jegosin.fi</a></footer>
-<script src="scene.js"></script>
+<footer><div class="in"><span>Kirill Jegosin, Finland</span><a href="https://github.com/Ar7ti/savepoint">GitHub</a><a href="https://github.com/Ar7ti/savepoint/releases">Releases</a><a href="privacy/">Privacy</a><a href="mailto:kirill@jegosin.fi">Email</a></div></footer>
 <script src="page.js"></script>
 </body>
 </html>

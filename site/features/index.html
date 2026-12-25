@@ -4,65 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <base href="../">
-<title>Features: one day with Savepoint</title>
-<meta name="description" content="One main step in the morning, goals as routes, time that counts itself and a diary that starts itself.">
+<title>Features of Savepoint</title>
+<meta name="description" content="One main step, goals as routes, time that counts itself, a diary that starts itself and a quick line over any app.">
 <link rel="canonical" href="https://ar7ti.github.io/savepoint/features/">
-<meta property="og:title" content="Features: one day with Savepoint">
-<meta property="og:description" content="One main step in the morning, goals as routes, time that counts itself and a diary that starts itself.">
+<meta property="og:title" content="Features of Savepoint">
+<meta property="og:description" content="One main step, goals as routes, time that counts itself, a diary that starts itself and a quick line over any app.">
 <meta property="og:image" content="https://ar7ti.github.io/savepoint/shots/cover.jpg">
-<meta name="theme-color" content="#1b1320">
+<meta name="theme-color" content="#0a0a0b">
 <link rel="icon" href="icon.png">
 <link rel="preload" href="fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script>{const c=document.documentElement.classList;c.add('js');addEventListener('pageswap',()=>c.add('vt'));addEventListener('pagereveal',(e)=>{c.toggle('vt',!!e.viewTransition);e.viewTransition?.finished.then(()=>c.remove('vt'))})}</script>
+<script>document.documentElement.classList.add('js')</script>
 </head>
-<body data-mood="morning" data-cam="1.06,.5,.4">
-<div id="bg" aria-hidden="true"><canvas id="cv"></canvas></div>
-<header class="top"><a href="./" class="logo"><img src="icon.png" alt="" width="34" height="34">Savepoint</a>
-<nav aria-label="Pages"><a href="features/" aria-current="page">Features</a><a href="claude/">Claude</a><a href="source/">Source code</a><a href="download/">Download</a></nav>
-<a class="gh" href="https://github.com/Ar7ti/savepoint" aria-label="Savepoint on GitHub"><svg width="22" height="22" aria-hidden="true"><use href="icons.svg#gh"/></svg></a></header>
-<main>
-  <section class="head" data-mood="morning">
-    <h1><span class="ln"><span style="--i:0">One day</span></span> <span class="ln"><span style="--i:1">with Savepoint</span></span></h1>
-    <p class="up" style="--i:3">Scroll, and the day goes by.</p>
-  </section>
-  <section class="story" id="story">
-    <div class="pin">
-      <div class="beats">
-      <time id="clock" aria-hidden="true">08:40</time>
-      <div class="beat"><h2>Start with one step</h2><p>Yesterday’s note is waiting, with one main step below it. Start working opens your apps.</p></div>
-      <div class="beat"><h2>A goal becomes a route</h2><p>Steps climb the mountain, so you can see how far you have come.</p></div>
-      <div class="beat"><h2>The diary starts itself</h2><p>App time, finished steps and git commits are already there. You add what went well and what didn’t.</p></div>
-      <div class="beat"><h2>Your year lights up</h2><p>Every working day leaves a light. The goals you finish stay as peaks.</p></div>
-      </div>
-      <div class="shots">
-        <img class="win " src="shots/today.webp" alt="The home screen: a campfire by the lake, yesterday’s note and the main step “Make the first website mockup”" width="1680" height="1050">
-        <img class="win " src="shots/goals.webp" alt="The goals screen: steps sit on a route up a mountain, and the part already climbed glows" width="1680" height="1050">
-        <img class="win " src="shots/diary.webp" alt="The diary: an open notebook with what was logged by itself, what went well and where to start tomorrow" width="1680" height="1050">
-        <img class="win " src="shots/path.webp" alt="The path screen: hours, a year of activity and the apps the week went into" width="1680" height="1050">
-      </div>
-    </div>
-  </section>
-  <section class="quick" data-mood="night">
-    <h2 class="huge"><span class="ln"><span style="--i:0">One line</span></span> <span class="ln"><span style="--i:1">over everything.</span></span></h2>
-    <div class="line">
-      <div class="keys" aria-label="Ctrl + Shift + Space"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd class="space">Space</kbd></div>
-      <div class="bar" aria-hidden="true"><i></i><span id="typed">done</span><em></em></div>
-      <p id="hint">Closes the step and lines up the next one</p>
-    </div>
-  </section>
-  <section class="auto" data-mood="night">
-    <h2 class="see">What you never have to press</h2>
-    <dl>
-      <div class="see"><dt>Start and stop</dt><dd>Time counts while a work app is in front and you are at the computer. After three idle minutes it stops.</dd></div>
-      <div class="see"><dt>Save</dt><dd>Notes stay on your computer. Sign in with Google and they open on your other computers too.</dd></div>
-      <div class="see"><dt>Refresh</dt><dd>What’s new brings five fresh things from YouTube, GitHub and Hacker News. Five is enough.</dd></div>
-    </dl>
-  </section>
-  <a class="next" href="claude/"><span>Next</span><b>Plan with Claude</b><svg width="64" height="64" aria-hidden="true"><use href="icons.svg#go"/></svg></a>
+<body>
+<header><div class="in"><a href="./" class="logo"><img src="icon.png" alt="" width="24" height="24">Savepoint</a>
+<nav aria-label="Pages"><a href="features/" aria-current="page">Features</a><a href="claude/">Claude</a><a href="source/">Source code</a><a href="download/">Download</a><a class="gh" href="https://github.com/Ar7ti/savepoint" aria-label="Savepoint on GitHub"><svg width="18" height="18" aria-hidden="true"><use href="icons.svg#gh"/></svg></a></nav></div></header>
+<main class="in">
+<section class="head"><h1>Features</h1><p>Savepoint does the noting down. You do the work.</p></section>
+<section class="feat see"><div><h2>One main step</h2><p>The home screen shows a single thing to do now. Finish it and the next one is lined up.</p></div><div class="demo "><div class="step" id="step"><small><i></i>Open my own studio</small><strong>Make the first website mockup</strong><p>I’ll start by <span>opening Figma and drawing the grid</span></p><div class="row"><button type="button" class="btn go" id="work"><svg width="16" height="16" aria-hidden="true"><use href="icons.svg#play"/></svg><span>Start working</span></button><button type="button" class="btn" id="fin"><svg width="16" height="16" aria-hidden="true"><use href="icons.svg#ok"/></svg>Done</button></div></div><div class="isle" id="isle"><svg width="16" height="16" aria-hidden="true"><use href="icons.svg#flame"/></svg><b>Make the first website mockup</b><span>0:00</span></div></div></section>
+<section class="feat see"><div><h2>Goals become routes</h2><p>Break a goal into steps and watch the climb. Goals you finish stay as peaks.</p></div><div class="demo pic"><img src="shots/goals.webp" alt="The goals screen: steps on a route up a mountain, with the finished part lit" width="1680" height="1050" loading="lazy"></div></section>
+<section class="feat see"><div><h2>Time without a timer</h2><p>It counts while a work app is in front and you are at the computer. After three idle minutes it stops by itself.</p></div><div class="demo "><ul class="apps" id="apps"><li><span>Figma</span><i style="--w:1"></i><b data-m="751">12 h 31 min</b></li><li><span>VS Code</span><i style="--w:.52"></i><b data-m="390">6 h 30 min</b></li><li><span>Terminal</span><i style="--w:.29"></i><b data-m="217">3 h 37 min</b></li><li><span>Away from computer</span><i style="--w:.12"></i><b data-m="90">1 h 30 min</b></li></ul></div></section>
+<section class="feat see"><div><h2>A diary that starts itself</h2><p>App time, finished steps and commits are already on the page. You add what went well, what didn’t and where to start tomorrow.</p></div><div class="demo pic"><img src="shots/diary.webp" alt="The diary: what was logged by itself, what went well and where to start tomorrow" width="1680" height="1050" loading="lazy"></div></section>
+<section class="feat see"><div><h2>One line over any app</h2><p>Press the keys, type, press Enter. You never leave what you were doing.</p></div><div class="demo line"><div class="keys" aria-label="Ctrl + Shift + Space"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Space</kbd></div><div class="bar" aria-hidden="true"><span id="typed">done</span><em></em></div><p id="hint">Closes the step and lines up the next one</p></div></section>
+<section class="end see">
+  <h2>Close the app. Tomorrow it knows where you stopped.</h2>
+  <div class="row"><a class="btn go" href="https://github.com/Ar7ti/savepoint/releases/latest/download/Savepoint-Setup.exe"><svg width="16" height="16" aria-hidden="true"><use href="icons.svg#win"/></svg>Download for Windows</a><a class="btn" href="https://github.com/Ar7ti/savepoint"><svg width="16" height="16" aria-hidden="true"><use href="icons.svg#gh"/></svg>Source code</a></div>
+</section>
 </main>
-<footer><span>Kirill Jegosin, Finland</span><a href="https://github.com/Ar7ti/savepoint">GitHub</a><a href="privacy/">Privacy policy</a><a href="mailto:kirill@jegosin.fi">kirill@jegosin.fi</a></footer>
-<script src="scene.js"></script>
+<footer><div class="in"><span>Kirill Jegosin, Finland</span><a href="https://github.com/Ar7ti/savepoint">GitHub</a><a href="https://github.com/Ar7ti/savepoint/releases">Releases</a><a href="privacy/">Privacy</a><a href="mailto:kirill@jegosin.fi">Email</a></div></footer>
 <script src="page.js"></script>
 </body>
 </html>

@@ -3,48 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Savepoint: open and continue</title>
-<meta name="description" content="A Windows app that remembers where you left off, why it matters and what comes next. It tracks time and keeps the diary by itself.">
+<title>Savepoint: pick up where you left off</title>
+<meta name="description" content="A Windows app that keeps one main step in front of you, counts your work time and starts the diary by itself.">
 <link rel="canonical" href="https://ar7ti.github.io/savepoint/">
-<meta property="og:title" content="Savepoint: open and continue">
-<meta property="og:description" content="A Windows app that remembers where you left off, why it matters and what comes next. It tracks time and keeps the diary by itself.">
+<meta property="og:title" content="Savepoint: pick up where you left off">
+<meta property="og:description" content="A Windows app that keeps one main step in front of you, counts your work time and starts the diary by itself.">
 <meta property="og:image" content="https://ar7ti.github.io/savepoint/shots/cover.jpg">
-<meta name="theme-color" content="#1b1320">
+<meta name="theme-color" content="#0a0a0b">
 <link rel="icon" href="icon.png">
 <link rel="preload" href="fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script>{const c=document.documentElement.classList;c.add('js');addEventListener('pageswap',()=>c.add('vt'));addEventListener('pagereveal',(e)=>{c.toggle('vt',!!e.viewTransition);e.viewTransition?.finished.then(()=>c.remove('vt'))})}</script>
+<script>document.documentElement.classList.add('js')</script>
 </head>
-<body data-mood="evening" data-cam="1,.69,.8">
-<div id="bg" aria-hidden="true"><canvas id="cv"></canvas></div>
-<header class="top"><a href="./" class="logo"><img src="icon.png" alt="" width="34" height="34">Savepoint</a>
-<nav aria-label="Pages"><a href="features/">Features</a><a href="claude/">Claude</a><a href="source/">Source code</a><a href="download/">Download</a></nav>
-<a class="gh" href="https://github.com/Ar7ti/savepoint" aria-label="Savepoint on GitHub"><svg width="22" height="22" aria-hidden="true"><use href="icons.svg#gh"/></svg></a></header>
-<main>
-  <section class="hero" data-mood="evening">
-    <div class="isle" aria-hidden="true"><svg width="20" height="20" aria-hidden="true"><use href="icons.svg#flame"/></svg><b>Make the first website mockup</b><span data-timer>2 h 25 min</span></div>
-    <h1><span class="ln"><span style="--i:0">Open and</span></span> <span class="ln"><span style="--i:1">continue</span></span></h1>
-    <p class="up" style="--i:3">Savepoint remembers where you left off, why it matters and which step comes next.</p>
-    <div class="row up" style="--i:4"><a class="btn go" href="https://github.com/Ar7ti/savepoint/releases/latest/download/Savepoint-Setup.exe" data-flare><svg width="20" height="20" aria-hidden="true"><use href="icons.svg#win"/></svg>Download for Windows</a><a class="btn big" href="features/">See how it works</a></div>
-  </section>
-  <section class="stage" data-mood="evening" aria-label="Screens">
-    <div class="tilt" id="tilt">
-      <img class="win now" src="shots/today.webp" alt="The home screen: a campfire by the lake, yesterday’s note and the main step “Make the first website mockup”" width="1680" height="1050">
-      <img class="win " src="shots/goals.webp" alt="The goals screen: steps sit on a route up a mountain, and the part already climbed glows" width="1680" height="1050" loading="lazy">
-      <img class="win " src="shots/diary.webp" alt="The diary: an open notebook with what was logged by itself, what went well and where to start tomorrow" width="1680" height="1050" loading="lazy">
-      <img class="win " src="shots/path.webp" alt="The path screen: hours, a year of activity and the apps the week went into" width="1680" height="1050" loading="lazy">
-    </div>
-    <div class="tabs" id="tabs"><button type="button" aria-pressed="true">Today<i></i></button><button type="button" aria-pressed="false">Goals<i></i></button><button type="button" aria-pressed="false">Diary<i></i></button><button type="button" aria-pressed="false">Path<i></i></button></div>
-  </section>
-  <section class="doors" data-mood="night">
-    <a href="features/" data-look="morning"><b>One day with Savepoint</b><span>How it works, from morning to night</span><svg width="56" height="56" aria-hidden="true"><use href="icons.svg#go"/></svg></a>
-    <a href="claude/" data-look="night"><b>Plan with Claude</b><span>Your own Claude turns a wish into steps</span><svg width="56" height="56" aria-hidden="true"><use href="icons.svg#go"/></svg></a>
-    <a href="source/" data-look="day"><b>Look inside</b><span>All the code, and the lake made in Blender</span><svg width="56" height="56" aria-hidden="true"><use href="icons.svg#go"/></svg></a>
-    <a href="download/" data-look="evening" data-flare><b>Light the fire</b><span>Free for Windows, 111 MB</span><svg width="56" height="56" aria-hidden="true"><use href="icons.svg#go"/></svg></a>
-  </section>
+<body>
+<header><div class="in"><a href="./" class="logo"><img src="icon.png" alt="" width="24" height="24">Savepoint</a>
+<nav aria-label="Pages"><a href="features/">Features</a><a href="claude/">Claude</a><a href="source/">Source code</a><a href="download/">Download</a><a class="gh" href="https://github.com/Ar7ti/savepoint" aria-label="Savepoint on GitHub"><svg width="18" height="18" aria-hidden="true"><use href="icons.svg#gh"/></svg></a></nav></div></header>
+<main class="in">
+<section class="hero">
+  <h1>Pick up where<br>you left off.</h1>
+  <div><p>Savepoint keeps one main step in front of you, counts your work time and starts the diary by itself.</p>
+  <div class="row"><a class="btn go" href="https://github.com/Ar7ti/savepoint/releases/latest/download/Savepoint-Setup.exe"><svg width="16" height="16" aria-hidden="true"><use href="icons.svg#win"/></svg>Download for Windows</a><a class="btn" href="features/">Features</a></div></div>
+</section>
+<section class="app">
+  <div class="tabs" id="tabs"><button type="button" aria-pressed="true">Today</button><button type="button" aria-pressed="false">Goals</button><button type="button" aria-pressed="false">Diary</button><button type="button" aria-pressed="false">Path</button></div>
+  <div class="win" id="win"><img class="now" src="shots/today.webp" alt="The home screen: yesterday’s note and the main step “Make the first website mockup”" width="1680" height="1050"><img src="shots/goals.webp" alt="The goals screen: steps on a route up a mountain, with the finished part lit" width="1680" height="1050" loading="lazy"><img src="shots/diary.webp" alt="The diary: what was logged by itself, what went well and where to start tomorrow" width="1680" height="1050" loading="lazy"><img src="shots/path.webp" alt="The path screen: hours, a year of activity and the apps the week went into" width="1680" height="1050" loading="lazy"></div>
+</section>
+<section class="two">
+  <div class="see"><h2>The day logs itself</h2><p>You work in your own apps. Savepoint notes the time, the steps you finish and your git commits. In the evening you add a line about how it went.</p></div>
+  <ol class="log" id="log" aria-label="Example of a day">
+    <li><time>08:41</time><svg width="18" height="18" aria-hidden="true"><use href="icons.svg#flame"/></svg><span>Started “Make the first website mockup”</span></li>
+    <li><time>11:06</time><svg width="18" height="18" aria-hidden="true"><use href="icons.svg#win"/></svg><span>Figma</span><b>2 h 25 min</b></li>
+    <li><time>11:20</time><svg width="18" height="18" aria-hidden="true"><use href="icons.svg#ok"/></svg><span>Finished “Talk to five clients”</span></li>
+    <li><time>14:32</time><svg width="18" height="18" aria-hidden="true"><use href="icons.svg#git"/></svg><span>3 commits in bakery-site</span></li>
+    <li><time>17:50</time><svg width="18" height="18" aria-hidden="true"><use href="icons.svg#win"/></svg><span>VS Code</span><b>1 h 40 min</b></li>
+    <li><time>21:15</time><svg width="18" height="18" aria-hidden="true"><use href="icons.svg#pen"/></svg><span>“The client picked the theme herself”</span></li>
+  </ol>
+</section>
+<section class="see">
+  <div class="split"><h2>A year you can see</h2><p id="day" aria-live="off">Every working day leaves a mark. Point at one.</p></div>
+  <div class="year" id="year" role="img" aria-label="Example of a year of working days"></div>
+</section>
+<section class="end see">
+  <h2>Close the app. Tomorrow it knows where you stopped.</h2>
+  <div class="row"><a class="btn go" href="https://github.com/Ar7ti/savepoint/releases/latest/download/Savepoint-Setup.exe"><svg width="16" height="16" aria-hidden="true"><use href="icons.svg#win"/></svg>Download for Windows</a><a class="btn" href="https://github.com/Ar7ti/savepoint"><svg width="16" height="16" aria-hidden="true"><use href="icons.svg#gh"/></svg>Source code</a></div>
+</section>
 </main>
-<footer><span>Kirill Jegosin, Finland</span><a href="https://github.com/Ar7ti/savepoint">GitHub</a><a href="privacy/">Privacy policy</a><a href="mailto:kirill@jegosin.fi">kirill@jegosin.fi</a></footer>
-<script src="scene.js"></script>
+<footer><div class="in"><span>Kirill Jegosin, Finland</span><a href="https://github.com/Ar7ti/savepoint">GitHub</a><a href="https://github.com/Ar7ti/savepoint/releases">Releases</a><a href="privacy/">Privacy</a><a href="mailto:kirill@jegosin.fi">Email</a></div></footer>
 <script src="page.js"></script>
 </body>
 </html>
