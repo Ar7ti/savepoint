@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:">
+<title>Savepoint</title>
+<style>
+@font-face{font-family:Onest;src:url(fonts/onest-cyrillic-wght-normal.woff2);font-weight:100 900;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Onest;src:url(fonts/onest-latin-wght-normal.woff2);font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:500 15px/1.3 Onest,system-ui,sans-serif;color:#f6f3ee;user-select:none}
+#pill{position:absolute;inset:2px;border-radius:19px;background:linear-gradient(180deg,#1b242df7,#10171ef7);box-shadow:inset 0 0 0 1px #ffffff1f,inset 0 1px 0 #ffffff26;display:flex;align-items:center;gap:11px;padding:0 15px;cursor:default;overflow:hidden}
+[data-m=mini] #pill{border-radius:17px;padding:0 12px;gap:9px;justify-content:center}[data-m=full] #pill{border-radius:24px}
+#dot{width:22px;height:22px;flex:none;-webkit-app-region:drag}#dot path{fill:#ff8a45}#dot path+path{fill:#ffd08a}
+#txt{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;letter-spacing:-.01em}#time{font-variant-numeric:tabular-nums;color:#f6f3eecc;white-space:nowrap}
+[data-m=mini] #txt,[data-m=input] #pill,body:not([data-m=input]) form{display:none}.ok #dot path{fill:#9fd6a5}.ok #dot path+path{fill:#dff5e0}
+form{position:absolute;inset:2px;border-radius:24px;background:linear-gradient(180deg,#1b242dfa,#10171efa);box-shadow:inset 0 0 0 1px #ff8a4573,inset 0 1px 0 #ffffff2e;padding:15px 20px 13px;display:grid;gap:7px;align-content:space-between}
+input{width:100%;border:0;outline:0;background:none;color:inherit;font:550 21px/1.4 Onest,system-ui,sans-serif;letter-spacing:-.02em}input::placeholder{color:#f6f3ee73}
+p{margin:0;display:flex;gap:18px;font-size:14px;color:#f6f3eeb0;white-space:nowrap}b{font-weight:600;color:#f6f3ee}
+</style>
+</head>
+<body data-m="mini">
+<div id="pill"><svg id="dot" viewBox="0 0 24 24"><path d="M12 2.500q1 4.200 4.200 6.800t3.200 5.700a7.400 7.400 0 0 1-14.800 0 5.400 5.400 0 0 1 1.100-3.200 1.200 1.200 0 0 0 5.300 0c0-2.100-1.600-3.200-1.600-5.300q0-2.100 2.600-4z"/><path d="M12.200 12.500q.5 1.700 1.800 2.700a3.300 3.300 0 1 1-5 2.400q.3-1.200 1.400-1.500 1.700-.5 1.800-3.600z"/></svg><span id="txt"></span><span id="time"></span></div>
+<form><input id="q" aria-label="Quick note" autocomplete="off" spellcheck="false"><p><span><b>done</b> finish the step</span><span><b>Enter</b> to the diary</span><span><b>Ctrl+Enter</b> new step</span></p></form>
+<script src="island.js"></script>
+</body>
+</html>

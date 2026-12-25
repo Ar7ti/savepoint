@@ -1,0 +1,26 @@
+{
+  "manifest_version": "0.3",
+  "name": "savepoint",
+  "display_name": "Savepoint",
+  "version": "1.1.0",
+  "description": "Claude sees your goals in Savepoint and helps you plan them",
+  "long_description": "Claude asks you questions, breaks your goals into steps and writes them to Savepoint. Later it can check things off, add to your diary and review your week. Works while Savepoint is open on this computer.",
+  "author": { "name": "Kirill Jegosin" },
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.js"] }
+  },
+  "tools": [
+    { "name": "get_overview", "description": "See goals, diary and time" },
+    { "name": "create_goals", "description": "Add goals" },
+    { "name": "add_steps", "description": "Add steps" },
+    { "name": "update_items", "description": "Change goals and steps" },
+    { "name": "reorder_steps", "description": "Change the order" },
+    { "name": "set_current_step", "description": "Pick the main step" },
+    { "name": "write_diary", "description": "Write in the diary" },
+    { "name": "delete_items", "description": "Delete goals and steps" }
+  ],
+  "compatibility": { "platforms": ["win32"], "runtimes": { "node": ">=18.0.0" } }
+}

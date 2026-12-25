@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Savepoint: open and continue</title>
+<meta name="description" content="A Windows app that remembers where you left off, why it matters and what comes next. It tracks time and keeps the diary by itself.">
+<meta property="og:title" content="Savepoint: open and continue">
+<meta property="og:description" content="Goals, one main step, time and a diary in one window. For Windows.">
+<meta property="og:image" content="https://ar7ti.github.io/savepoint/shots/cover.jpg">
+<meta name="theme-color" content="#1b1320">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bg" aria-hidden="true"><canvas id="cv"></canvas></div>
+<header class="top nav"><a href="./" class="logo"><img src="icon.png" alt="" width="34" height="34">Savepoint</a>
+<nav><a class="opt" href="#day">Features</a><a class="opt" href="#claude">Claude</a><a href="https://github.com/Ar7ti/savepoint"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg><span>GitHub</span></a><a class="btn sm" href="https://github.com/Ar7ti/savepoint/releases/latest/download/Savepoint-Setup.exe">Download</a></nav></header>
+<main>
+  <section class="hero" data-mood="evening">
+    <h1>Open and<br>continue</h1>
+    <p>Savepoint remembers where you left off, why it matters and which step comes next.</p>
+    <div class="row"><a class="btn go" href="https://github.com/Ar7ti/savepoint/releases/latest/download/Savepoint-Setup.exe"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M0 2.3 6.6 1.4v6.2H0zM7.4 1.3 16 0v7.6H7.4zM0 8.4h6.6v6.2L0 13.7zM7.4 8.4H16V16l-8.6-1.3z"/></svg>Download for Windows</a><a class="btn big" href="https://github.com/Ar7ti/savepoint"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>Source code</a></div>
+    <small>Free, 111 MB</small>
+    <div class="isle" role="img" aria-label="The Savepoint island on top of other apps: step “Make the first website mockup”, 2 hours 25 minutes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#ff8a45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></svg><b>Make the first website mockup</b><span>2 h 25 min</span></div>
+  </section>
+
+  <section class="fan" id="day" data-mood="night">
+    <h2 class="huge"><span>You do the work.</span><span>The day logs itself.</span></h2>
+    <p class="lead">While you are in your own apps, Savepoint counts the time and notes finished steps and commits. In the evening you only add what went well and what didn’t.</p>
+    <div class="stack">
+      <img class="win a" src="shots/path.webp" alt="The path screen: hours, a year of activity and the apps the week went into" width="1680" height="1050" loading="lazy">
+      <img class="win b" src="shots/diary.webp" alt="The diary: what got done and what was logged by itself on the left, what went well, what went badly and where to start tomorrow on the right" width="1680" height="1050" loading="lazy">
+    </div>
+  </section>
+
+  <section class="wide" data-mood="morning">
+    <div class="say"><h2>In the morning you know where to start</h2><p>Yesterday’s note is waiting on the home screen, with one main step below it. Start working opens your apps.</p></div>
+    <img class="win" src="shots/today.webp" alt="The home screen: a campfire by the lake, yesterday’s note and the main step “Make the first website mockup”" width="1680" height="1050" loading="lazy">
+  </section>
+
+  <section class="quick" data-mood="morning">
+    <h2 class="huge"><span>One line</span><span>over everything.</span></h2>
+    <div class="line">
+      <div class="keys" aria-label="Ctrl + Shift + Space"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd class="space">Space</kbd></div>
+      <div class="bar" aria-hidden="true"><i></i><span id="typed">done</span><em></em></div>
+      <p id="hint">Closes the step and lines up the next one</p>
+    </div>
+  </section>
+
+  <section class="split flip" data-mood="day">
+    <img class="win left" src="shots/goals.webp" alt="The goals screen: steps sit on a route up a mountain, and the part already climbed glows" width="1680" height="1050" loading="lazy">
+    <div class="say"><h2>A goal becomes a route</h2><p>Steps climb the mountain, so you can see how far you have come. The peaks you reach stay in your path.</p></div>
+  </section>
+
+  <section class="split" id="claude" data-mood="evening">
+    <div class="say"><h2>Plan your path with Claude</h2>
+    <p>Connect your own Claude app. It asks you questions, breaks your goals into steps and writes them to Savepoint.</p><p>Anything it writes can be undone with one button.</p></div>
+    <div class="talk" role="img" aria-label="Example conversation: a person describes a goal, Claude asks questions and writes down the plan">
+      <p class="me">I want to open my own studio but don’t know where to start</p>
+      <p class="it">What do you already have: past work, clients you know, free evenings?</p>
+      <p class="me">Two projects and a friend who runs a bakery</p>
+      <p class="it">Then she could be your first client. Here are five steps, shall I write them down?</p>
+      <p class="me">Yes</p>
+      <div class="done"><span>Claude added 1 goal and 5 steps</span><b>Undo</b></div>
+    </div>
+  </section>
+
+  <section class="code" data-mood="evening">
+    <h2 class="huge"><span>Look inside.</span><span>It’s all on GitHub.</span></h2>
+    <div class="pair">
+      <p class="lead">Electron with plain HTML, CSS and JavaScript, no framework. The lake, the mountains and the campfire are made in Blender, and their scripts are there too. Clone it, run it and see how it works.</p>
+      <pre aria-label="Commands to run it from source"><code><i>git clone</i> https://github.com/Ar7ti/savepoint
+<i>cd</i> savepoint
+<i>npm</i> install
+<i>npm</i> start</code></pre>
+    </div>
+    <a class="btn big" href="https://github.com/Ar7ti/savepoint"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>Open GitHub</a>
+  </section>
+
+  <section class="end" data-mood="night">
+    <h2>Your notes stay yours</h2>
+    <p>Without an account everything stays on your computer. With Google sign-in, notes are kept in a hidden folder in your own Google Drive. Savepoint has no server.</p>
+    <a class="btn go" href="https://github.com/Ar7ti/savepoint/releases/latest/download/Savepoint-Setup.exe"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M0 2.3 6.6 1.4v6.2H0zM7.4 1.3 16 0v7.6H7.4zM0 8.4h6.6v6.2L0 13.7zM7.4 8.4H16V16l-8.6-1.3z"/></svg>Download for Windows</a>
+    <p class="fine">Windows may warn you about an unknown publisher, because the app has no paid signature yet. Click More info, then Run anyway.</p>
+    <footer><span>Kirill Jegosin, Finland</span><a href="https://github.com/Ar7ti/savepoint">GitHub</a><a href="privacy/">Privacy policy</a><a href="mailto:kirill@jegosin.fi">kirill@jegosin.fi</a></footer>
+  </section>
+</main>
+<script src="scene.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+{
+  "name": "savepoint",
+  "productName": "Savepoint",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Open it and pick up where you left off: goals, one main step, time and a diary for Windows",
+  "author": "Kirill Jegosin",
+  "main": "main.js",
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "start": "npm run connector && electron .",
+    "test": "node --test test/*.test.js",
+    "connector": "esbuild connector/server.mjs --bundle --platform=node --target=node18 --format=cjs --minify --outfile=connector/bundle/server/index.js && node connector/pack.js",
+    "dist": "npm run connector && electron-builder --win"
+  },
+  "build": {
+    "appId": "fi.jegosin.savepoint",
+    "productName": "Savepoint",
+    "files": [
+      "main.js",
+      "preload.js",
+      "google.js",
+      "news.js",
+      "git.js",
+      "claude.js",
+      "work.js",
+      "google.json",
+      "ui/**",
+      "build/icon.png"
+    ],
+    "electronLanguages": [
+      "ru",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Savepoint-Setup.${ext}",
+      "deleteAppDataOnUninstall": false
+    },
+    "extraResources": [
+      {
+        "from": "native/fg.exe",
+        "to": "fg.exe"
+      },
+      {
+        "from": "connector/savepoint.mcpb",
+        "to": "savepoint.mcpb"
+      }
+    ]
+  }
+}

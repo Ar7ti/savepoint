@@ -1,0 +1,10 @@
+node_modules
+dist
+seed
+google.json
+connector/bundle
+connector/savepoint.mcpb
+.claude
+HANDOFF.md
+CLAUDE.md
+*.blockmap
