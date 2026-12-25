@@ -49,7 +49,7 @@ Savepoint has no server. Notes stay in `%APPDATA%\Savepoint` on Windows and in `
 
 **macOS 13 or later, Apple silicon and Intel.** Download [Savepoint.dmg](https://github.com/Ar7ti/savepoint/releases/latest/download/Savepoint.dmg), open it and drag Savepoint to Applications. The app has no paid Apple signature yet, so macOS blocks the first launch:
 
-1. Open Savepoint and click **Done** in the warning.
+1. Open Savepoint and click **Done** in the warning, not **Move to Trash**.
 2. Go to **System Settings**, **Privacy & Security**, scroll down to **Security** and click **Open Anyway**. The button stays there for about an hour.
 3. Confirm with your Mac password. If macOS asks once more, click **Open**. From now on it opens like any other app.
 
