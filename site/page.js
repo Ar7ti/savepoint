@@ -1,8 +1,12 @@
 const $ = (q) => document.querySelector(q), all = (q) => [...document.querySelectorAll(q)], wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const MAC = navigator.platform.startsWith('Mac');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const seen = (el, fn, threshold = 0) => el && new IntersectionObserver(([e]) => fn(e.isIntersecting), { threshold }).observe(el);
 const once = (el, fn, threshold) => { let done = still; seen(el, (on) => { if (on && !done) { done = true; fn(); } }, threshold); };
 const hm = (m) => `${m >= 60 ? `${Math.floor(m / 60)} h ` : ''}${Math.round(m % 60)} min`;
+
+// On a Mac the Mac version comes first
+if (MAC) for (const m of all('.mac')) { const w = m.previousElementSibling; w.before(m); if (m.matches('.btn')) { m.classList.add('go'); w.classList.remove('go'); } }
 
 // A year of example days
 const year = $('#year');
@@ -58,9 +62,20 @@ if (step) {
   once(step, async () => { await wait(900); if (!on && !sec) { on = true; face(); } }, .6);
 }
 once($('#apps'), () => { const t0 = performance.now(), b = all('#apps b'); (function f(t) { const k = Math.min(1, Math.max(0, (t - t0) / 1500)), e = 1 - (1 - k) ** 4; b.forEach((x) => { x.textContent = hm(x.dataset.m * e); }); if (k < 1) requestAnimationFrame(f); })(t0); }, .3);
+const prac = $('#prac');
+if (prac) {
+  let min = 23975; const [num, rest] = prac.querySelector('.sum').children, [lv, next] = prac.querySelector('.lv').children, field = $('#min');
+  const show = (m) => { num.textContent = Math.floor(m / 60); rest.textContent = m % 60 ? `h ${m % 60} min of practice` : 'hours of practice'; };
+  prac.querySelector('form').onsubmit = (e) => {
+    e.preventDefault(); const add = /^\d+$/.test(field.value) ? +field.value : 0, from = min, t0 = performance.now(); field.value = ''; field.focus({ preventScroll: true }); if (!add) return;
+    min += add; const level = Math.floor(min / 6000); prac.style.setProperty('--p', min % 6000 / 6000); lv.textContent = `Level ${level}`; next.textContent = `${level + 1}00 h`;
+    (function f(t) { const k = still ? 1 : Math.min(1, Math.max(0, (t - t0) / 900)); show(Math.round(from + (min - from) * (1 - (1 - k) ** 4))); if (k < 1) requestAnimationFrame(f); })(t0);
+  };
+}
 const typed = $('#typed');
 if (typed && !still) {
-  const say = [['done', 'Closes the step and lines up the next one'], ['Ask the client about fonts', 'Enter: waits for later'], ['Send the bakery a quote', 'Ctrl + Enter: adds a step to the goal']], keys = all('kbd'), bar = $('.bar');
+  const say = [['done', 'Closes the step and lines up the next one'], ['Ask the client about fonts', 'Enter: waits for later'], ['Send the bakery a quote', `${MAC ? 'Cmd' : 'Ctrl'} + Enter: adds a step to the goal`]], keys = all('kbd'), bar = $('.bar');
+  if (MAC) { keys[0].textContent = 'Cmd'; $('.keys').setAttribute('aria-label', 'Cmd + Shift + Space'); }
   let on = false; seen(bar, (x) => { on = x; });
   (async () => { for (let i = 0; ; i = (i + 1) % say.length) {
     while (!on) await wait(200);
