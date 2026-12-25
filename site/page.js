@@ -31,7 +31,7 @@ if (log && !still) { const li = [...log.children]; li.forEach((x) => x.classList
 const step = $('#step');
 if (step) {
   const list = [['Make the first website mockup', 'opening Figma and drawing the grid'], ['Set a price and send the offer', 'looking up what others charge'], ['Deliver the first order', 'writing the client one message']], isle = $('#isle'), btn = $('#work');
-  let i = 0, sec = 0, on = false; const face = () => { isle.classList.toggle('on', on); btn.lastElementChild.textContent = on ? 'Pause' : 'Start working'; btn.querySelector('use').setAttribute('href', `icons.svg#${on ? 'pause' : 'play'}`); };
+  let i = 0, sec = 0, on = false; const face = () => { isle.classList.toggle('on', on); btn.lastElementChild.textContent = on ? 'Pause' : 'Start working'; btn.querySelector('use').setAttribute('href', `icons.svg?v=9b25c476#${on ? 'pause' : 'play'}`); };
   btn.onclick = () => { on = !on; face(); }; setInterval(() => { if (on) isle.lastElementChild.textContent = `${Math.floor(++sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }, 1000);
   $('#fin').onclick = async () => { step.classList.add('swap'); await wait(still ? 0 : 230); i = (i + 1) % 3; step.style.setProperty('--p', .4 + i * .2); step.querySelector('strong').textContent = isle.querySelector('b').textContent = list[i][0]; step.querySelector('p span').textContent = list[i][1]; step.classList.remove('swap'); };
   once(step, async () => { await wait(900); if (!on && !sec) { on = true; face(); } }, .6);
