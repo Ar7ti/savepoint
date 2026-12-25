@@ -17,12 +17,33 @@ if (year) {
 }
 for (const el of all('.see')) seen(el, (on) => on && el.classList.add('on'), .15);
 
-// Home: screens change by themselves until you pick one
+// Home: the app's own interface runs in the frame. Phones get pictures of the screens instead.
 const tabs = $('#tabs');
 if (tabs) {
-  const b = [...tabs.children], w = [...$('#win').children], show = (i) => { b.forEach((x, n) => x.setAttribute('aria-pressed', n === i)); w.forEach((x, n) => x.classList.toggle('now', n === i)); };
-  let mine = false; b.forEach((x, i) => { x.onclick = () => { mine = true; show(i); }; });
-  tabs.addEventListener('animationend', () => mine || show((b.findIndex((x) => x.getAttribute('aria-pressed') === 'true') + 1) % b.length)); seen($('#win'), (on) => tabs.classList.toggle('live', on), .3);
+  const b = [...tabs.children], box = $('#win'), pics = [...box.children], names = ['today', 'goals', 'diary', 'path'];
+  let mine = false, app = null;
+  const mark = (i) => { b.forEach((x, n) => x.setAttribute('aria-pressed', n === i)); pics.forEach((x, n) => x.classList.toggle('now', n === i)); };
+  const show = (i) => { mark(i); app?.document.querySelectorAll('#rail button')[i]?.click(); };
+  const take = () => { mine = true; tabs.classList.add('mine'); };
+  b.forEach((x, i) => { x.onclick = () => { take(); show(i); }; });
+  tabs.addEventListener('animationend', () => mine || show((b.findIndex((x) => x.getAttribute('aria-pressed') === 'true') + 1) % b.length));
+  const lake = (on) => { if (app?.scene) app.scene.on = on && !['goals', 'diary'].includes(app.document.body.dataset.v); };
+  seen(box, (on) => { tabs.classList.toggle('live', on); lake(on); }, .1);
+  const run = () => {
+    const f = document.createElement('iframe'); f.title = 'Savepoint demo with made-up data'; f.src = 'demo/?v=dev';
+    f.onload = async () => {
+      const w = f.contentWindow, d = w.document; for (let i = 0; i < 100 && !d.querySelector('#rail button'); i++) await wait(50);
+      if (!d.querySelector('#rail button')) return f.remove(); // the pictures stay
+      await Promise.race([w.scene?.ready, wait(6000)]);
+      app = w; show(b.findIndex((x) => x.getAttribute('aria-pressed') === 'true')); box.classList.add('ready'); $('#try').hidden = false;
+      for (const e of ['pointermove', 'pointerdown', 'keydown']) d.addEventListener(e, take, { once: true });
+      new w.MutationObserver(() => { const i = names.indexOf(d.body.dataset.v); if (i >= 0) mark(i); }).observe(d.body, { attributeFilter: ['data-v'] });
+    };
+    box.append(f);
+  };
+  $('#again').onclick = () => { box.classList.remove('ready'); app = null; $('iframe').remove(); mark(0); run(); };
+  new ResizeObserver(() => box.style.setProperty('--s', box.clientWidth / 1344)).observe(box);
+  if (matchMedia('(min-width: 761px)').matches) addEventListener('load', run);
 }
 const log = $('#log');
 if (log && !still) { const li = [...log.children]; li.forEach((x) => x.classList.add('wait')); once(log, async () => { for (const x of li) { x.classList.remove('wait'); await wait(420); } }, .25); }
@@ -31,7 +52,7 @@ if (log && !still) { const li = [...log.children]; li.forEach((x) => x.classList
 const step = $('#step');
 if (step) {
   const list = [['Make the first website mockup', 'opening Figma and drawing the grid'], ['Set a price and send the offer', 'looking up what others charge'], ['Deliver the first order', 'writing the client one message']], isle = $('#isle'), btn = $('#work');
-  let i = 0, sec = 0, on = false; const face = () => { isle.classList.toggle('on', on); btn.lastElementChild.textContent = on ? 'Pause' : 'Start working'; btn.querySelector('use').setAttribute('href', `icons.svg?v=9b25c476#${on ? 'pause' : 'play'}`); };
+  let i = 0, sec = 0, on = false; const face = () => { isle.classList.toggle('on', on); btn.lastElementChild.textContent = on ? 'Pause' : 'Start working'; btn.querySelector('use').setAttribute('href', `icons.svg?v=dev#${on ? 'pause' : 'play'}`); };
   btn.onclick = () => { on = !on; face(); }; setInterval(() => { if (on) isle.lastElementChild.textContent = `${Math.floor(++sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }, 1000);
   $('#fin').onclick = async () => { step.classList.add('swap'); await wait(still ? 0 : 230); i = (i + 1) % 3; step.style.setProperty('--p', .4 + i * .2); step.querySelector('strong').textContent = isle.querySelector('b').textContent = list[i][0]; step.querySelector('p span').textContent = list[i][1]; step.classList.remove('swap'); };
   once(step, async () => { await wait(900); if (!on && !sec) { on = true; face(); } }, .6);

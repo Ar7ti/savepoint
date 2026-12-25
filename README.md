@@ -1,20 +1,11 @@
-<p align="center">
-  <a href="https://ar7ti.github.io/savepoint/"><img src="site/shots/cover.jpg" alt="Savepoint: open and continue" width="100%"></a>
-</p>
+<a href="https://ar7ti.github.io/savepoint/"><img src="site/shots/cover.jpg" alt="Savepoint: pick up where you left off" width="100%"></a>
 
-<h1 align="center">Savepoint</h1>
+# Savepoint
 
-<p align="center">
-  A Windows app that remembers where you left off, why it matters and what comes next.<br>
-  It tracks your time and fills in the diary by itself.
-</p>
+A Windows app that keeps one main step in front of you, counts your work time and starts the diary by itself. Free, and it works without an account.
 
-<p align="center">
-  <a href="https://github.com/Ar7ti/savepoint/releases/latest/download/Savepoint-Setup.exe"><img src="https://img.shields.io/badge/Download_for_Windows-ff7a2f?style=for-the-badge" alt="Download for Windows"></a>
-  <a href="https://ar7ti.github.io/savepoint/"><img src="https://img.shields.io/badge/Website-1b2430?style=for-the-badge" alt="Website"></a>
-</p>
-
-<img src="site/shots/today.webp" alt="Home screen: a campfire by the lake, yesterday’s note and one main step" width="100%">
+<a href="https://github.com/Ar7ti/savepoint/releases/latest/download/Savepoint-Setup.exe"><img src="https://img.shields.io/badge/Download_for_Windows-ff8a45?style=for-the-badge" alt="Download for Windows"></a>
+<a href="https://ar7ti.github.io/savepoint/"><img src="https://img.shields.io/badge/Try_it_in_the_browser-121214?style=for-the-badge" alt="Try it in the browser"></a>
 
 ## What it does
 
@@ -25,15 +16,15 @@
 - **Goals as routes.** Steps climb a mountain, and you see how far you have come.
 - **Claude, if you want it.** Connect your own Claude app and it helps you plan goals and review your week. Everything it writes can be undone.
 
-| Goals | Diary |
-| --- | --- |
-| <img src="site/shots/goals.webp" alt="Goals: steps on a route up a mountain"> | <img src="site/shots/diary.webp" alt="Diary: an open notebook on a desk"> |
-
-<img src="site/shots/path.webp" alt="My path: hours, streak and a year of activity" width="100%">
+<table>
+<tr><td width="50%"><img src="site/shots/today.webp" alt="Home screen: yesterday’s note and one main step"><br><b>Today</b></td><td width="50%"><img src="site/shots/goals.webp" alt="Goals: steps on a route up a mountain"><br><b>Goals</b></td></tr>
+<tr><td width="50%"><img src="site/shots/diary.webp" alt="Diary: an open notebook on a desk"><br><b>Diary</b></td><td width="50%"><img src="site/shots/path.webp" alt="My path: hours, streak and a year of activity"><br><b>Path</b></td></tr>
+</table>
 
 ## How it works
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#121214","primaryTextColor":"#ededee","primaryBorderColor":"#ff8a45","lineColor":"#a0a0a8","edgeLabelBackground":"#121214","fontSize":"15px"}}}%%
 flowchart LR
   apps["App in front<br/>+ activity"] --> time["Work time"]
   git["Local git log"] --> diary
@@ -91,4 +82,4 @@ Electron with plain HTML, CSS and JavaScript, no framework.
 | `ui/app.js`, `ui/merge.js` | screens, data and rules |
 | `ui/scene.js`, `ui/art/` | the live WebGL scene and its renders |
 | `art/` | Blender scripts for the lake, the mountain and the desk |
-| `site/` | the website |
+| `site/` | the website; its demo runs the same `ui/` with made-up data |
