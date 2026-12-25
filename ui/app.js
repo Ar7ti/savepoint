@@ -194,7 +194,7 @@ function closeNews() { drawer.classList.remove('on'); drawer.inert = true; }
 const len = route.slice(1).map((q, i) => Math.hypot(q[0] - route[i][0], (q[1] - route[i][1]) * .6)), full = len.reduce((a, b) => a + b, 0);
 function along(f) { let l = f * full; for (let i = 0; i < len.length; i++) { if (l <= len[i]) { const t = len[i] ? l / len[i] : 0; return [route[i][0] + (route[i + 1][0] - route[i][0]) * t, route[i][1] + (route[i + 1][1] - route[i][1]) * t]; } l -= len[i]; } return route.at(-1); }
 function mountain(g) {
-  const el = h('div', { cls: 'mount' }), W = innerWidth, H = innerHeight, AR = 2400 / 1438, w = Math.max(W, H * AR), hh = w / AR, x0 = (W - w) * .86, y0 = (H - hh) * .25;
+  const el = h('div', { cls: 'mount' }), W = view.clientWidth, H = view.clientHeight, AR = 2400 / 1438, w = Math.max(W, H * AR), hh = w / AR, x0 = (W - w) * .86, y0 = (H - hh) * .25;
   el.append(h('img', { src: 'art/peak.webp', alt: '', style: `left:${x0}px;top:${y0}px;width:${w}px;height:${hh}px` }));
   if (!g) return el;
   const at = (f) => { const [x, y] = along(f); return [x0 + x * w, y0 + y * hh]; }, line = (a, b) => Array.from({ length: 60 }, (_, i) => at(a + (b - a) * i / 59).map((v) => v.toFixed(1)).join(',')).join(' ');
@@ -438,6 +438,7 @@ api.onState((next) => { S = mergeState(next, S); if (typing()) view.addEventList
 let shown = today(), sized;
 setInterval(() => { if (today() !== shown && !typing()) { shown = today(); render(); } }, 60_000);
 addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => { if (tab === 'goals' && !run && !typing()) render(); }, 120); });
+for (const n of ['focus', 'blur']) addEventListener(n, () => document.body.classList.toggle('away', !document.hasFocus()));
 addEventListener('beforeunload', () => { if (saveTimer) save(true); });
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && drawer.classList.contains('on')) closeNews();

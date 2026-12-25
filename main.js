@@ -319,9 +319,9 @@ else {
       });
     }
     win = new BrowserWindow({
-      width: 1360, height: 860, minWidth: 1040, minHeight: 680, show: false, backgroundColor: '#0b161c', title: 'Savepoint',
+      width: 1376, height: 900, minWidth: 1040, minHeight: 680, show: false, backgroundColor: '#1a2127', title: 'Savepoint',
       icon: path.join(__dirname, 'build', 'icon.png'),
-      titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#f4f1ec', height: 44 },
+      titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#f4f1ec', height: 40 },
       webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
     });
     win.setMenu(null);

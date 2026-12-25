@@ -1,7 +1,7 @@
 {
   "name": "savepoint",
   "productName": "Savepoint",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Open it and pick up where you left off: goals, one main step, time and a diary for Windows",
   "author": "Kirill Jegosin",

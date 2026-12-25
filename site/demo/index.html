@@ -8,12 +8,15 @@
 <link rel="stylesheet" href="style.css?v=dev">
 </head>
 <body>
+<header id="bar"><img src="art/icon.webp" alt="" width="20" height="20"><b>Savepoint</b><svg viewBox="0 0 138 40" width="138" height="40" aria-hidden="true"><path fill="none" stroke="currentColor" d="M18 20.5h10M64.500 15.500h9v9h-9zM110 15.500l10 10m0-10l-10 10"/></svg></header>
+<div id="stage">
 <canvas id="cv" aria-hidden="true"></canvas>
 <main id="view"></main>
 <nav id="rail" class="g" aria-label="Sections" hidden></nav>
 <aside id="news" class="g" aria-label="News" inert></aside>
-<dialog id="sheet" class="g"></dialog>
 <div id="toast" class="g" role="status" aria-live="polite"></div>
+</div>
+<dialog id="sheet" class="g"></dialog>
 <script src="merge.js?v=dev"></script>
 <script src="../demo/api.js?v=dev"></script>
 <script src="icons.js?v=dev"></script>
