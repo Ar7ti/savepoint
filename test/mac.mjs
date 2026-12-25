@@ -63,6 +63,8 @@ if (os.arch() === 'arm64') { spawn('arch', ['-x86_64', BIN, PORT], { detached: t
 const logs = path.join(os.homedir(), 'Library/Logs/DiagnosticReports'), crashes = fs.existsSync(logs) ? fs.readdirSync(logs).filter((f) => /^Savepoint/.test(f)) : []; step('crashes', crashes); assert.equal(crashes.length, 0);
 
 // What a person sees after a download: macOS has to stop it as an unknown app, not call it damaged.
-sh('xattr', '-w', '-r', 'com.apple.quarantine', `0081;${Math.floor(Date.now() / 1000).toString(16)};Safari;`, APP); spawn('open', ['-a', APP], { stdio: 'ignore' }); /* waits for a click on the warning */ await sleep(8000); shot('gatekeeper');
+sh('xattr', '-w', '-r', 'com.apple.quarantine', `0081;${Math.floor(Date.now() / 1000).toString(16)};Safari;`, APP); spawn('open', ['-a', APP], { stdio: 'ignore' }); // waits for a click on the warning
+const warning = await until('the warning', () => { const t = sh('osascript', '-e', 'tell application "System Events" to tell process "CoreServicesUIAgent" to get value of every static text of window 1'); return !/Verifying/.test(t) && t; }, 120_000); shot('gatekeeper'); step('warning', warning); assert.doesNotMatch(warning, /damaged/i);
+
 let verdict = ''; try { sh('spctl', '-a', '-vv', APP); } catch (e) { verdict = e.stderr.trim(); } step('Gatekeeper', verdict);
 process.exit(0);
