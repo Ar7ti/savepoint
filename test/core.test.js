@@ -47,6 +47,22 @@ test('model: the main step follows deleted, reached and put off goals, and steps
   assert.equal(Model.today(new Date(2026, 11, 26, 3, 59)), '2026-12-25'); assert.equal(Model.today(new Date(2027, 2, 28, 4, 30)), '2027-03-28');
 });
 
+test('practice: the sum and the level come from the records that are not deleted', () => {
+  const S = { ...empty(), practice: { start: { min: 24000, ord: 0, at: 1 }, a: { min: 25, day: D, ord: 2, at: 2 }, b: { min: 600, day: D, ord: 3, at: 3, del: true } } }, p = Model.practice(S);
+  assert.deepEqual([p.min, p.level, p.part, p.started, p.list.map((r) => r.id)], [24025, 4, 25 / 6000, true, ['a', 'start']]);
+  const at = (min) => { const { level, part } = Model.practice({ ...empty(), practice: { a: { min, ord: 1, at: 1 } } }); return [level, part]; };
+  assert.deepEqual([at(5999), at(6000), at(9000)], [[0, 5999 / 6000], [1, 0], [1, .5]]);
+  assert.deepEqual(Model.practice(empty()), { list: [], min: 0, level: 0, part: 0, started: false });
+});
+
+test('practice: records from two computers add up, a deletion stays, the start is counted once', () => {
+  const { Model: A } = computer(), { Model: B } = computer(), of = (practice) => ({ ...empty(), practice }), start = A.edit(undefined, { min: 24000, ord: 0 }, 50);
+  const m = both(of({ start, a: { min: 30, ord: 1, at: 60 } }), of({ start: B.edit(start, { min: 25200 }, 70), b: { min: 45, ord: 2, at: 65 } }));
+  assert.equal(Model.practice(m).min, 25200 + 30 + 45);
+  const cut = both(of({ a: A.edit(m.practice.a, { del: true }, 80) }), m); assert.equal(Model.practice(cut).min, 25200 + 45);
+  assert.deepEqual(mergeState({ v: 1, nodes: {} }, m).practice, m.practice); // data from an older version has no such map
+});
+
 test('client file: accepts Desktop, rejects Web', () => {
   assert.equal(google.parseClient('{"installed":{"client_id":"i","client_secret":"s"}}').id, 'i');
   assert.throws(() => google.parseClient('{"web":{"client_id":"i"}}'));

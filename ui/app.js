@@ -215,7 +215,7 @@ function viewToday() {
     h('div', { cls: 'clock', role: 'timer' }, clock()), h('h1', {}, c?.title || 'Just working'), h('p', {}, c?.first || c?.goal?.t || ''),
     h('div', { cls: 'row' }, h('button', { cls: 'btn go', style: 'padding:0 28px 0 22px', onclick: stepDone }, icon('check'), 'Step done'), big('Finish', stopWork),
       h('button', { cls: 'btn sq', style: 'height:62px;width:62px;border-radius:20px', title: 'Campfire sound', 'aria-label': 'Campfire sound', 'aria-pressed': String(Fire.on), onclick: toggleSound }, icon(Fire.on ? 'volume-2' : 'volume-x'))))); }
-  const c = current(), hr = new Date().getHours(), k = today(), days = streak(), kept = Model.later(S).length;
+  const c = current(), hr = new Date().getHours(), k = today(), days = streak(), kept = Model.later(S).length, { started } = Model.practice(S);
   const hi = hr < 5 || hr >= 23 ? 'Hi' : hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
   const p = c && plan(), mine = !p || c.first && p.at < S.now.at, left = c && !stopped && spot(c);
   const card = (small, text, label, fn) => h('div', { cls: 'note g' }, h('small', {}, small), h('p', {}, text), h('button', { onclick: fn }, label));
@@ -232,9 +232,46 @@ function viewToday() {
     h('header', {}, h('p', { cls: 'hello' }, S.profile.name ? `${hi}, ${S.profile.name}` : hi, h('span', {}, cap(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }))), !info.quickUsed && info.hotkey && h('span', { cls: 'hint' }, keys(info.hotkey), ' to jot something down from any app')),
       h('div', { cls: 'side' }, h('div', { cls: 'row', style: 'justify-content:flex-end' }, h('div', { cls: 'pill g', id: 'live' }), days > 1 && h('div', { cls: 'pill g' }, icon('flame'), `${days} ${plural(days, 'day', 'days')} in a row`)),
         h('div', { cls: 'row', style: 'justify-content:flex-end' }, kept > 0 && h('button', { cls: 'pill g', onclick: laterSheet }, icon('bookmark'), `${kept} for later`), h('div', { id: 'fresh' })))),
-    (hr >= 20 || hr < 4) && !entry(k).next?.trim() ? card('The day is almost over', 'Where will you start tomorrow?', 'Write in the diary', () => { day = null; go('diary'); })
+    started && practice(),
+    !started ? askHours() : (hr >= 20 || hr < 4) && !entry(k).next?.trim() ? card('The day is almost over', 'Where will you start tomorrow?', 'Write in the diary', () => { day = null; go('diary'); })
       : !info.autostart && !localStorage.getItem('autoAsked') ? card('So you don’t have to click anything', 'Open when your computer starts?', 'Yes, open by itself', async () => { localStorage.setItem('autoAsked', '1'); info.autostart = await api.setAutostart(true); render(); toast(info.autostart ? 'Done. You can turn it off in Settings' : 'Windows didn’t allow it. Try again in Settings'); }) : h('div'),
     h('div', { cls: 'base' }, h('section', { cls: 'quest' }, step), bench()));
+}
+
+// ——— practice ———
+// Hours the person writes down. They stay apart from the tracked time, which can't tell their work from an agent's.
+const typed = (el, max) => { const n = Math.round(+el.value.replace(',', '.')); if (el.value.trim() && n >= 0 && n <= max) return n; el.value = ''; el.focus(); return null; };
+const putTime = (id, patch) => { S.practice[id] = Model.edit(S.practice[id], patch); save(); };
+function practice(was) {
+  const p = Model.practice(S), road = 'M6 58C70 60 84 44 128 45S196 34 232 27S286 14 314 13', num = h('b'), rest = h('span');
+  const log = () => { const n = typed($('#min'), 1440); if (!n) return; const id = uid(); putTime(id, { min: n, day: today(), ord: Date.now() }); redo(p); const { level } = Model.practice(S); toast(level > p.level ? `Level ${level}. Well done` : `Logged ${span(n)} of practice`, () => { putTime(id, { del: true }); }); };
+  const redo = (from) => { $('.prac').replaceWith(practice(from)); $('#min').focus(); };
+  const show = (min) => { num.textContent = Math.floor(min / 60).toLocaleString('en-GB'); rest.textContent = min % 60 ? `h ${min % 60} min of practice` : 'hours of practice'; }, walk = (part) => el.style.setProperty('--p', part);
+  const el = h('section', { cls: 'prac', 'aria-label': 'Practice' },
+    h('button', { cls: 'sum', title: 'All entries', onclick: practiceSheet }, num, rest),
+    svg(`<path class="trail" d="${road}"/><g class="gone"><path class="walk" pathLength="100" d="${road}"/><path class="dot" pathLength="100" d="${road}"/><path class="dot in" pathLength="100" d="${road}"/></g><g class="flag" transform="translate(311 -13) scale(1.1)">${ICONS.flag}</g>`, '0 -14 340 78', 'road'),
+    h('p', {}, h('b', {}, `Level ${p.level}`), h('span', {}, `${(p.level + 1) * 100} h`)),
+    h('div', { cls: 'pill g' }, h('input', { cls: 'plain', id: 'min', 'data-keep': true, inputmode: 'numeric', maxlength: 4, autocomplete: 'off', placeholder: 'minutes', 'aria-label': 'Minutes of practice', onkeydown: enter(log) }), h('button', { onclick: log }, icon('plus'), 'Log')));
+  show(p.min); walk(p.part);
+  if (was && !scene.still) { // the number climbs to its new value
+    const t0 = performance.now(), up = p.level > was.level; walk(up ? 0 : was.part); requestAnimationFrame(() => requestAnimationFrame(() => walk(p.part)));
+    (function count(now) { const k = Math.min(1, Math.max(0, (now - t0) / 900)); show(Math.round(was.min + (p.min - was.min) * (1 - (1 - k) ** 4))); if (k < 1) requestAnimationFrame(count); })(t0);
+  }
+  return el;
+}
+const askHours = () => {
+  const put = () => { const n = typed($('#had'), 99999); if (n == null) return; putTime('start', { min: n * 60, ord: 0, del: false }); render(); $('.prac').replaceWith(practice({ ...Model.practice(S), min: 0, part: 0 })); };
+  return h('div', { cls: 'note g' }, h('small', {}, 'Practice hours'), h('p', {}, 'How many do you already have?'), h('div', { cls: 'had' }, h('input', { cls: 'box', id: 'had', 'data-keep': true, inputmode: 'numeric', maxlength: 5, autocomplete: 'off', placeholder: '0', 'aria-label': 'Hours of practice you already have', onkeydown: enter(put) }), h('span', {}, 'hours'), h('button', { onclick: put }, 'Start counting')));
+};
+function practiceSheet() {
+  const p = Model.practice(S), sum = h('p', { cls: 'soft' }), count = () => { const n = Model.practice(S); sum.textContent = `${span(n.min)}, level ${n.level}. You write these down yourself, work time is counted apart.`; };
+  const row = (r) => {
+    const name = r.id === 'start' ? 'Before Savepoint' : cap(when(r.day).replace('on ', '')), el = h('li', { cls: 'line' }, h('span', {}, name), h('b', {}, span(r.min)), h('button', { title: 'Delete', 'aria-label': `Delete: ${name}, ${span(r.min)}`, onclick: () => {
+      putTime(r.id, { del: true }); count(); el.replaceChildren(h('span', { cls: 'soft' }, 'Deleted'), h('button', { cls: 'undo', onclick: () => { putTime(r.id, { del: false }); count(); const again = row(r); el.replaceWith(again); again.querySelector('button').focus(); } }, 'Undo')); el.lastChild.focus();
+    } }, icon('trash-2')));
+    return el;
+  };
+  count(); open(h('h2', { style: 'margin-bottom:10px' }, 'Practice'), sum, h('ul', { cls: 'later' }, p.list.slice(0, 200).map(row)));
 }
 
 // What is happening right now: updates by itself, without redrawing the screen

@@ -15,6 +15,7 @@ S.profile = { name: 'Lena', at: T }; S.now = { id: mine[2], first: 'opening Figm
   ['Wrote down the questions for the bakery.', 'Quiet morning, two hours in a row', 'Started late', 'Draw the main screen'],
   ['Two client calls.', 'Clear brief', '', 'Questions for the bakery'], ['Sorted the portfolio.', 'Three strong projects', '', 'Call the clients'], null, ['Sketches.', '', '', '']]
   .forEach((d, i) => { if (d) S.diary[day(i)] = { did: d[0], good: d[1], bad: d[2], next: d[3], at: T }; });
+S.practice.start = { min: 360 * 60, ord: 0, at: T }; [[1, 90], [2, 120], [4, 45], [5, 150], [8, 60], [9, 200], [12, 95], [15, 180]].forEach(([d, min], i) => { S.practice['p' + i] = { min, day: day(d), ord: noon - d * DAY, at: T }; });
 S.auto[today] = { git: [{ r: 'bakery-site' }, { r: 'bakery-site' }, { r: 'bakery-site' }], at: T };
 let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647;
 for (let i = 0; i < 350; i++) {

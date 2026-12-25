@@ -1,7 +1,7 @@
 // The app's data in one object. Shared by the window and the main process.
 // Every record carries `at`, the time it was last changed: by it, records from different computers are merged.
 (function (root) {
-  const empty = () => ({ v: 1, profile: { name: '', at: 0 }, now: { at: 0 }, nodes: {}, diary: {}, sessions: {}, auto: {} });
+  const empty = () => ({ v: 1, profile: { name: '', at: 0 }, now: { at: 0 }, nodes: {}, diary: {}, sessions: {}, auto: {}, practice: {} });
   const me = Math.random().toString(36).slice(2, 8); // every window and process is its own author
   const str = (v) => JSON.stringify(v) ?? '', last = (c) => Math.max(...Object.values(c));
   const tick = (old, now = Date.now()) => Math.max(now, (old?.at || 0) + 1); // later than the record it changes, even if another clock is ahead
@@ -41,7 +41,7 @@
   }
   function mergeState(a, b) {
     a = { ...empty(), ...a }; b = { ...empty(), ...b };
-    return { v: 1, profile: newer(a.profile || {}, b.profile || {}), now: newer(a.now || {}, b.now || {}), nodes: mergeMap(a.nodes, b.nodes, fields), diary: mergeMap(a.diary, b.diary, (x, y) => fields(x, y, true)), sessions: mergeMap(a.sessions, b.sessions, newer), auto: mergeMap(a.auto, b.auto, newer) };
+    return { v: 1, profile: newer(a.profile || {}, b.profile || {}), now: newer(a.now || {}, b.now || {}), nodes: mergeMap(a.nodes, b.nodes, fields), diary: mergeMap(a.diary, b.diary, (x, y) => fields(x, y, true)), sessions: mergeMap(a.sessions, b.sessions, newer), auto: mergeMap(a.auto, b.auto, newer), practice: mergeMap(a.practice, b.practice, fields) };
   }
 
   const pad = (n) => String(n).padStart(2, '0');
@@ -82,7 +82,12 @@
     const all = Object.keys(S.auto).filter((k) => k.startsWith(d)).flatMap((k) => S.auto[k].git || []), known = new Set(all.filter((g) => g.h).map((g) => g.r + g.m));
     return [...new Map(all.filter((g) => g.h || !known.has(g.r + g.m)).map((g, i) => [g.h || i, g])).values()].sort((a, b) => (a.t || 0) - (b.t || 0));
   }
-  const api = { empty, mergeState, Model: { key, today, alive, kids, later, leaves, rootOf, active, current, next, choose, complete, edit, tick, commits } };
+  // Hours of practice the person writes down, newest first. The record `start` is what there was before Savepoint. Every 100 hours is a level.
+  function practice(S) {
+    const list = Object.entries(S.practice).filter(([, r]) => !r.del).map(([id, r]) => ({ id, ...r, min: +r.min || 0 })).sort((a, b) => b.ord - a.ord), min = list.reduce((n, r) => n + r.min, 0);
+    return { list, min, level: Math.floor(min / 6000), part: min % 6000 / 6000, started: list.some((r) => r.id === 'start') };
+  }
+  const api = { empty, mergeState, Model: { key, today, alive, kids, later, leaves, rootOf, active, current, next, choose, complete, edit, tick, commits, practice } };
   if (typeof module !== 'undefined') module.exports = api;
   else Object.assign(root, api);
 })(globalThis);

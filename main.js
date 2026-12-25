@@ -349,7 +349,7 @@ const handlers = {
     if (r.canceled) return null;
     const d = readJson(r.filePaths[0], null);
     const fits = (m, ...texts) => Object.values(m || {}).every((x) => x && typeof x === 'object' && texts.every((k) => x[k] == null || typeof x[k] === 'string'));
-    if (d?.v !== 1 || !d.nodes || !fits(d.nodes, 't', 'why', 'p') || !fits(d.diary, 'did', 'good', 'bad', 'next') || !fits(d.sessions, 'title', 'app') || !fits(d.auto)) throw new Error('This isn’t a Savepoint data file.');
+    if (d?.v !== 1 || !d.nodes || !fits(d.nodes, 't', 'why', 'p') || !fits(d.diary, 'did', 'good', 'bad', 'next') || !fits(d.sessions, 'title', 'app') || !fits(d.auto) || !fits(d.practice, 'day')) throw new Error('This isn’t a Savepoint data file.');
     if (!device.account) { device.account = 'local'; saveDevice(); state = loadState(); }
     // A copy is loaded to get things back: what was deleted after it was made returns.
     const was = JSON.stringify(state), back = Object.keys(d.nodes).filter((id) => !d.nodes[id].del && state.nodes[id]?.del);
