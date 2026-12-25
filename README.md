@@ -12,7 +12,7 @@ An app for Windows and Mac that keeps one main step in front of you, counts your
 
 - **One main step.** Open the app and see what to do now and where you stopped last time. *Start working* opens your apps, files and links; a goal can have its own set.
 - **Time without a timer.** It counts while a work app is in front and you are at the computer. After three idle minutes it stops.
-- **Hours of practice.** Write down the minutes you put into your craft. The number on the home screen only grows, and every 100 hours is a level.
+- **Hours of practice.** Write down the minutes you put into your craft. The home screen shows the total, and every 100 hours is a level.
 - **A diary that starts itself.** App time, finished steps and git commits are already there. You add what went well and what didn’t.
 - **One line over everything.** `Ctrl+Shift+Space` from any app: type `done` to close the step, `Enter` to keep a thought for later, `Ctrl+Enter` to add a step, `Shift+Enter` to write in the diary. On a Mac it is `Cmd` instead of `Ctrl`.
 - **Goals as routes.** Steps climb a mountain, and you see how far you have come.
@@ -51,7 +51,7 @@ Savepoint has no server. Notes stay in `%APPDATA%\Savepoint` on Windows and in `
 
 1. Open Savepoint and click **Done** in the warning.
 2. Go to **System Settings**, **Privacy & Security**, scroll down to **Security** and click **Open Anyway**. The button stays there for about an hour.
-3. Confirm with your Mac password. From now on it opens like any other app.
+3. Confirm with your Mac password. If macOS asks once more, click **Open**. From now on it opens like any other app.
 
 On a Mac, commits are read only from repositories outside Desktop, Documents, Downloads, Pictures and Movies, so that macOS does not ask for access to them.
 
