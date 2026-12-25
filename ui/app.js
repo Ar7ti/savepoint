@@ -244,7 +244,7 @@ const typed = (el, max) => { const n = Math.round(+el.value.replace(',', '.')); 
 const putTime = (id, patch) => { S.practice[id] = Model.edit(S.practice[id], patch); save(); };
 function practice(was) {
   const p = Model.practice(S), road = 'M6 58C70 60 84 44 128 45S196 34 232 27S286 14 314 13', num = h('b'), rest = h('span');
-  const log = () => { const n = typed($('#min'), 1440); if (!n) return; const id = uid(); putTime(id, { min: n, day: today(), ord: Date.now() }); redo(p); const { level } = Model.practice(S); toast(level > p.level ? `Level ${level}. Well done` : `Logged ${span(n)} of practice`, () => { putTime(id, { del: true }); }); };
+  const log = () => { const n = typed($('#min'), 1440); if (!n) return; const id = crypto.randomUUID(); putTime(id, { min: n, day: today(), ord: Date.now() }); redo(p); const { level } = Model.practice(S); toast(level > p.level ? `Level ${level}. Well done` : `Logged ${span(n)} of practice`, () => { putTime(id, { del: true }); }); };
   const redo = (from) => { $('.prac').replaceWith(practice(from)); $('#min').focus(); };
   const show = (min) => { num.textContent = Math.floor(min / 60).toLocaleString('en-GB'); rest.textContent = min % 60 ? `h ${min % 60} min of practice` : 'hours of practice'; }, walk = (part) => el.style.setProperty('--p', part);
   const el = h('section', { cls: 'prac', 'aria-label': 'Practice' },
@@ -260,7 +260,7 @@ function practice(was) {
   return el;
 }
 const askHours = () => {
-  const put = () => { const n = typed($('#had'), 99999); if (n == null) return; putTime('start', { min: n * 60, ord: 0, del: false }); render(); $('.prac').replaceWith(practice({ ...Model.practice(S), min: 0, part: 0 })); };
+  const put = () => { const n = typed($('#had'), 99999); if (n == null) return; if (!Model.practice(S).started) putTime('start', { min: n * 60, ord: 0, del: false }); render(); $('.prac').replaceWith(practice({ ...Model.practice(S), min: 0, part: 0 })); };
   return h('div', { cls: 'note g' }, h('small', {}, 'Practice hours'), h('p', {}, 'How many do you already have?'), h('div', { cls: 'had' }, h('input', { cls: 'box', id: 'had', 'data-keep': true, inputmode: 'numeric', maxlength: 5, autocomplete: 'off', placeholder: '0', 'aria-label': 'Hours of practice you already have', onkeydown: enter(put) }), h('span', {}, 'hours'), h('button', { onclick: put }, 'Start counting')));
 };
 function practiceSheet() {
@@ -271,7 +271,7 @@ function practiceSheet() {
     } }, icon('trash-2')));
     return el;
   };
-  count(); open(h('h2', { style: 'margin-bottom:10px' }, 'Practice'), sum, h('ul', { cls: 'later' }, p.list.slice(0, 200).map(row)));
+  count(); open(h('h2', { style: 'margin-bottom:10px' }, 'Practice'), sum, h('ul', { cls: 'later' }, p.list.map(row)));
 }
 
 // What is happening right now: updates by itself, without redrawing the screen
@@ -594,7 +594,7 @@ function settings() {
     h('section', { cls: 'set' }, h('h3', {}, info.user ? info.user.email : 'No account'),
       h('label', { cls: 'line', style: 'margin:6px 0' }, 'Your name', h('input', { cls: 'box', style: 'flex:1', value: S.profile.name || '', onchange: (e) => rename(e.target.value.trim()) })),
       h('p', { id: 'sync' }, info.user ? syncText() : 'Your notes are only on this computer. With a Google account they are saved in your Drive and open on your other computers.'),
-      info.user ? h('div', { cls: 'row' }, h('button', { cls: 'btn sm', onclick: () => api.syncNow() }, 'Sync now'), h('button', { cls: 'btn sm', onclick: async () => { save(true); apply(await api.signOut()); sheet.close(); swap(); } }, 'Sign out')) : googleBtn()),
+      info.user ? h('div', { cls: 'row' }, h('button', { cls: 'btn sm', onclick: () => api.syncNow() }, 'Sync now'), h('button', { cls: 'btn sm', onclick: async () => { save(true); sheet.close(); try { apply(await api.signOut()); } catch (e) { return toast(e.message); } swap(); } }, 'Sign out')) : googleBtn()),
     h('section', { cls: 'set' }, h('h3', {}, 'Claude'),
       h('p', {}, linked() ? `Connected, last visit: ${ago(info.claude.at)}.` : 'It asks you questions, puts together goals and steps and writes them here.'),
       h('div', { cls: 'row' }, claudeBtn(linked() ? 'Plan goals' : 'Connect Claude', 'plan'), info.claude?.on && h('button', { cls: 'btn sm', onclick: async () => { await api.claudeOff(); info.claude = { on: false, at: 0 }; settings(); } }, 'Disconnect'))),

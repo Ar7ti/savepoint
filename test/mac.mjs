@@ -12,8 +12,8 @@ const alive = () => { try { return sh('pgrep', '-f', BIN).split('\n').length > 0
 const step = (name, v = 'ok') => console.log(`${name}: ${typeof v === 'string' ? v : JSON.stringify(v)}`);
 fs.mkdirSync('dist/shots', { recursive: true }); const shot = (name) => { try { sh('screencapture', '-x', `dist/shots/${name}.png`); } catch (e) { step('no screenshot', e.message); } };
 
-async function page() {
-  const target = await until('the window', async () => (await (await fetch('http://127.0.0.1:9333/json')).json()).find((t) => t.url.endsWith('/index.html')));
+async function page(ms) {
+  const target = await until('the window', async () => (await (await fetch('http://127.0.0.1:9333/json')).json()).find((t) => t.url.endsWith('/index.html')), ms);
   const ws = new WebSocket(target.webSocketDebuggerUrl), wait = new Map(); let n = 0; await new Promise((ok) => { ws.onopen = ok; });
   ws.onmessage = (e) => { const m = JSON.parse(e.data); wait.get(m.id)?.(m); };
   return (expression) => new Promise((ok, no) => { wait.set(++n, ({ result: r }) => (r.exceptionDetails ? no(new Error(r.exceptionDetails.exception?.description)) : ok(r.result.value))); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } })); });
@@ -44,13 +44,13 @@ const pics = await run(`api.icons(${JSON.stringify([find('Terminal').target, fin
 
 // Work by hand is on, so the clock runs although nobody touches this computer. Without a person an app that is not for work has no name.
 await run('api.focus(true)');
-for (const [app, name] of [['Terminal', 'Terminal'], ['Safari', ''], ['Savepoint', 'Savepoint']]) { sh('open', '-a', app); await until(`${app} in front`, async () => (await run('api.init()')).work.app === name, 20_000); step('in front', app); }
+for (const [app, name] of [['Terminal', /^Terminal$/], ['Safari', /^(Other apps)?$/], ['Savepoint', /^Savepoint$/]]) { sh('open', '-a', app); await until(`${app} in front`, async () => name.test((await run('api.init()')).work.app), 20_000); step('in front', app); }
 await run('api.focus(false)');
 
 await run('api.quick({ text: "Ask about fonts", mode: "" })'); await sleep(700); shot('island');
 sh('osascript', '-e', 'tell application "System Events" to keystroke "w" using command down'); await until('closing hides the window', () => run('document.hidden')); step('closed, still running', String(alive())); assert.ok(alive());
 sh('open', '-a', APP); await until('the Dock brings it back', () => run('!document.hidden')); step('opened again');
-step('open at login', await run('api.setAutostart(true).then(async (on) => { await api.setAutostart(false); return on; })'));
+assert.equal(await run('api.setAutostart(true).then(async (on) => { await api.setAutostart(false); return on; })'), true); step('open at login');
 
 // The Claude extension finds the app without being told where the data is.
 await run('api.claudeConnect()'); const claude = path.join(DATA, 'claude.json'); await until('the Claude connection', () => fs.existsSync(claude));
@@ -58,7 +58,7 @@ const ext = spawn(process.execPath, ['connector/bundle/server/index.js'], { stdi
 await quit(); step('quit'); assert.equal(JSON.parse(fs.readFileSync(path.join(DATA, 'saves/local.json'), 'utf8')).practice.start.min, 24000);
 
 // The same bundle on an Intel Mac
-if (os.arch() === 'arm64') { spawn('arch', ['-x86_64', BIN, PORT], { detached: true, stdio: 'ignore' }).unref(); run = await page(); await until('the Intel half', () => run(`document.querySelector('.sum b')?.textContent === '400'`)); step('Intel'); await quit(); }
+if (os.arch() === 'arm64') { spawn('arch', ['-x86_64', BIN, PORT], { detached: true, stdio: ['ignore', 'ignore', 'inherit'] }).unref(); run = await page(180_000); /* the first start is translated */ await until('the Intel half', () => run(`document.querySelector('.sum b')?.textContent === '400'`)); step('Intel'); await quit(); }
 
 const logs = path.join(os.homedir(), 'Library/Logs/DiagnosticReports'), crashes = fs.existsSync(logs) ? fs.readdirSync(logs).filter((f) => /^Savepoint/.test(f)) : []; step('crashes', crashes); assert.equal(crashes.length, 0);
 

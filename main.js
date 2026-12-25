@@ -291,12 +291,12 @@ const handlers = {
   },
   async signOut() {
     // The access itself is not revoked: that would sign out the person's other computers too.
-    await syncing; await runSync(); persist(); claudeDid.length = 0;
+    await syncing; await runSync(); if (!persist()) throw new Error('Your notes couldn’t be saved to the disk. Try again in a moment'); claudeDid.length = 0;
     session = null;
     saveSession();
     device.account = null; device.machine = tracker.machine = crypto.randomUUID().slice(0, 6); // what comes next is counted apart, so a later sign-in adds to the account instead of replacing
     saveDevice();
-    state = empty(); workNow = { active: false }; tracker.manual = false; showIsland();
+    state = empty(); workNow = { active: false }; tracker.manual = false; showIsland(); island.reload(); // a line typed there and not sent belongs to the one who leaves
     setSync('off');
     return snapshot();
   },
@@ -399,8 +399,9 @@ else {
         try { return { ok: await fn(arg) }; } catch (err) { return { error: err.message }; }
       });
     }
+    const room = screen.getPrimaryDisplay().workAreaSize; // a small laptop screen gets a smaller window
     win = new BrowserWindow({
-      width: 1376, height: 900, minWidth: 1040, minHeight: 680, show: false, backgroundColor: '#1a2127', title: 'Savepoint',
+      width: Math.min(1376, room.width), height: Math.min(900, room.height), minWidth: 1040, minHeight: 680, show: false, backgroundColor: '#1a2127', title: 'Savepoint',
       icon: path.join(__dirname, 'build', 'icon.png'),
       titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#f4f1ec', height: 40 },
       webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
