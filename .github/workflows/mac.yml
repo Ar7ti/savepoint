@@ -24,7 +24,10 @@ jobs:
         env:
           GOOGLE_JSON: ${{ secrets.GOOGLE_JSON }}
         run: if [ -n "$GOOGLE_JSON" ]; then printf %s "$GOOGLE_JSON" > google.json; fi
+      # Builds from a pull request are not signed unless asked. The signature is ad hoc, so there is no certificate to protect.
       - run: npm run dist:mac
+        env:
+          CSC_FOR_PULL_REQUEST: true
       - run: npm test
       - name: Open the built app
         run: node test/mac.mjs

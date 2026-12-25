@@ -157,7 +157,7 @@ test('quick line: done closes the step and picks the next one', () => {
 
 test('commits: finds repositories on disk, worktrees included', async () => {
   const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { execFileSync } = require('node:child_process');
-  const git = require('../git'), home = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-')), dir = path.join(home, 'Documents', 'site');
+  const git = require('../git'), home = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-')), dir = path.join(home, 'code', 'site');
   fs.mkdirSync(dir, { recursive: true }); fs.mkdirSync(path.join(home, 'node_modules', 'x', '.git'), { recursive: true });
   const g = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=K', '-c', 'user.email=k@x', '-c', 'commit.gpgsign=false', ...a], { cwd, stdio: 'ignore' });
   g(dir, 'init'); g(dir, 'commit', '--allow-empty', '-m', 'first'); g(dir, 'worktree', 'add', path.join(home, 'wt'), '-b', 'branch'); g(path.join(home, 'wt'), 'commit', '--allow-empty', '-m', 'from agent');
