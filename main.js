@@ -171,7 +171,7 @@ function startWatch() {
   setInterval(beat, 3000);
 }
 function beat(now = Date.now()) {
-  if (!device.account) return;
+  if (!device.account || quitting) return; // the windows are already closing
   const was = workNow.active;
   const idle = locked ? Infinity : powerMonitor.getSystemIdleTime(), goal = Model.current(state)?.goal?.id;
   workNow = { ...tracker.tick(state, { now, exe: front, idle, extra, web: setOf(goal).some((l) => isUrl(l.target)) }), manual: tracker.manual };
@@ -204,6 +204,7 @@ async function commits() {
 const SIZE = { mini: [118, 38], full: [400, 52], input: [620, 116] };
 let mode = 'mini', fold, moved = false;
 function place(m) {
+  if (quitting) return;
   mode = m; const [w, h] = SIZE[m], d = screen.getDisplayMatching(island.getBounds()), a = (device.islandAt ? screen.getDisplayNearestPoint(device.islandAt) : d).workArea, c = device.islandAt || { x: a.x + a.width / 2, y: a.y + 8 };
   island.setBounds({ x: Math.round(Math.min(a.x + a.width - w, Math.max(a.x, c.x - w / 2))), y: Math.round(Math.min(a.y + a.height - h, Math.max(a.y, c.y))), width: w, height: h });
   island.webContents.send('mode', m);
@@ -211,11 +212,12 @@ function place(m) {
 function unfold(ms) { clearTimeout(fold); if (mode !== 'full') place('full'); fold = setTimeout(() => { if (mode === 'full') place('mini'); }, ms); }
 function islandInfo(text, ms) { island.webContents.send('info', { title: Model.current(state)?.title || 'No step picked', today: workNow.today || 0, say: text, ms }); }
 function say(text, ms = 4500) {
+  if (quitting) return;
   islandInfo(text, ms); sayUntil = Date.now() + ms; place('full'); island.setFocusable(false);
   if (!island.isVisible()) island.showInactive(); unfold(ms); setTimeout(showIsland, ms + 50);
 }
 function showIsland(changed) {
-  if (!island || mode === 'input' || Date.now() < sayUntil) return;
+  if (!island || quitting || mode === 'input' || Date.now() < sayUntil) return;
   const want = device.island !== false && workNow.active && workNow.here && !(win.isVisible() && win.isFocused());
   if (want) { islandInfo(); if (!island.isVisible()) { place('full'); island.showInactive(); unfold(7000); } else if (changed) unfold(5000); } else if (island.isVisible()) island.hide();
 }
@@ -231,7 +233,7 @@ function makeIsland() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
   island.setAlwaysOnTop(true, 'screen-saver');
   island.on('close', (e) => { if (!quitting) { e.preventDefault(); closeQuick(); } });
-  island.on('blur', () => { if (mode === 'input') closeQuick(); });
+  island.on('blur', () => { if (mode === 'input' && !quitting) closeQuick(); });
   island.on('will-move', () => { moved = true; });
   island.on('moved', () => { if (!moved) return; moved = false; const b = island.getBounds(); device.islandAt = { x: Math.round(b.x + b.width / 2), y: b.y }; saveDevice(); });
   island.loadURL('app://savepoint/island.html');
