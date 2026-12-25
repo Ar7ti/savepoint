@@ -1,5 +1,5 @@
 {
-const $ = (s) => document.querySelector(s);
+const $ = (s) => document.querySelector(s), MAC = navigator.platform.startsWith('Mac');
 const view = $('#view'), sheet = $('#sheet'), rail = $('#rail'), drawer = $('#news');
 const scene = globalThis.scene = new Scene($('#cv'));
 let S = empty(), info = {}, tab = 'today', goalId = null, day = null, month = null, query = '', feed = null, page = null, stopped = false, stale = false, drawn = '';
@@ -234,7 +234,7 @@ function viewToday() {
         h('div', { cls: 'row', style: 'justify-content:flex-end' }, kept > 0 && h('button', { cls: 'pill g', onclick: laterSheet }, icon('bookmark'), `${kept} for later`), h('div', { id: 'fresh' })))),
     started && practice(),
     !started ? askHours() : (hr >= 20 || hr < 4) && !entry(k).next?.trim() ? card('The day is almost over', 'Where will you start tomorrow?', 'Write in the diary', () => { day = null; go('diary'); })
-      : !info.autostart && !localStorage.getItem('autoAsked') ? card('So you don’t have to click anything', 'Open when your computer starts?', 'Yes, open by itself', async () => { localStorage.setItem('autoAsked', '1'); info.autostart = await api.setAutostart(true); render(); toast(info.autostart ? 'Done. You can turn it off in Settings' : 'Windows didn’t allow it. Try again in Settings'); }) : h('div'),
+      : !info.autostart && !localStorage.getItem('autoAsked') ? card('So you don’t have to click anything', 'Open when your computer starts?', 'Yes, open by itself', async () => { localStorage.setItem('autoAsked', '1'); info.autostart = await api.setAutostart(true); render(); toast(info.autostart ? 'Done. You can turn it off in Settings' : 'It didn’t turn on. Try again in Settings'); }) : h('div'),
     h('div', { cls: 'base' }, h('section', { cls: 'quest' }, step), bench()));
 }
 
@@ -275,7 +275,7 @@ function practiceSheet() {
 }
 
 // What is happening right now: updates by itself, without redrawing the screen
-const keys = (k) => k.replace('Control', 'Ctrl').replace('Space', 'Space').split('+').flatMap((x) => [h('kbd', {}, x), ' ']);
+const keys = (k) => k.replace('Control', 'Ctrl').replace('Command', 'Cmd').split('+').flatMap((x) => [h('kbd', {}, x), ' ']);
 function live() {
   const el = $('#live'), w = info.work || {}; if (!el) return;
   const m = Math.floor((w.today || 0) / 60); el.hidden = !m && !w.active;
@@ -573,7 +573,7 @@ async function pickApp(back) {
   search.focus(); count(); found = await api.programs(); ready_ = true; sort(); draw();
 }
 const site = (t) => { const u = t.match(/^(?:https?:\/\/)?((?:[\p{L}\p{N}_-]+\.)+[\p{L}\p{N}-]{2,}(?::\d+)?(?:[/?#]\S*)?)$/u)?.[1]; return u && { name: u.replace(/^www\./i, '').replace(/\/$/, '').slice(0, 60), target: 'https://' + u }; };
-const asTool = (target) => ({ name: target.split(/[\\/]/).filter(Boolean).pop().replace(/\.(exe|lnk|bat|url)$/i, ''), target });
+const asTool = (target) => ({ name: target.split(/[\\/]/).filter(Boolean).pop().replace(/\.(exe|lnk|bat|url|app)$/i, ''), target });
 // A file, a folder or a link dropped on the window opens for work from now on.
 addEventListener('dragover', (e) => { if (info.account && !sheet.open) e.preventDefault(); });
 addEventListener('drop', (e) => {
@@ -676,7 +676,7 @@ addEventListener('beforeunload', () => { if (saveTimer) save(true); });
 addEventListener('keydown', (e) => {
   if (e.repeat && e.key === 'Enter' && e.target.tagName === 'BUTTON') e.preventDefault(); // a held key presses once
   if (e.key === 'Escape' && drawer.classList.contains('on')) closeNews();
-  if (e.ctrlKey && '1234'.includes(e.key) && document.body.dataset.v !== 'welcome' && !run && !sheet.open) go(TABS[e.key - 1][0]);
+  if ((MAC ? e.metaKey : e.ctrlKey) && '1234'.includes(e.key) && document.body.dataset.v !== 'welcome' && !run && !sheet.open) go(TABS[e.key - 1][0]);
 });
 if (run) run.seen ||= run.start; if (run && !(run.start && elapsed() < 12 * 3600e3)) { run = null; localStorage.removeItem('run'); }
 const news = () => { if (info.account) api.news(false).then((f) => { feed = f; fresh(); }, () => {}); };

@@ -7,7 +7,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
-const dir = process.env.SAVEPOINT_DATA || path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Savepoint');
+const home = process.platform === 'darwin' ? path.join(os.homedir(), 'Library', 'Application Support') : process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+const dir = process.env.SAVEPOINT_DATA || path.join(home, 'Savepoint');
 const CLOSED = 'Savepoint is not running or its Claude connection is off. Ask the user to open Savepoint and check Settings > Claude, then try again.';
 
 function call(op, args) {

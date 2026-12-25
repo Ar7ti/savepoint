@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog, safeStorage, protocol, net, globalShortcut, powerMonitor, screen, Tray, Menu, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, safeStorage, protocol, net, globalShortcut, powerMonitor, screen, Tray, Menu, nativeImage, systemPreferences } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -24,7 +24,7 @@ function writeJson(f, v) {
   fs.renameSync(f + '.tmp', f);
 }
 
-const HOTKEYS = ['Control+Shift+Space', 'Control+Alt+Space', 'Control+Shift+Enter'];
+const MAC = process.platform === 'darwin', HOTKEYS = MAC ? ['Command+Shift+Space', 'Command+Shift+Enter'] : ['Control+Shift+Space', 'Control+Alt+Space', 'Control+Shift+Enter'];
 let island, tray, tracker, quitting = false, front = '', hotkey = null, workNow = { active: false }, extra = [], sayUntil = 0, retry;
 let win, state, device, session = null, client = null, sync = { status: 'off' }, syncTimer = null, syncing = null, again = false, retryDevice;
 
@@ -54,7 +54,7 @@ function changed(tell = true) { persist(); queueSync(); if (tell) send('state', 
 const setOf = (goal) => device.places?.[goal] || device.launch || []; // what opens for work on this goal
 const isUrl = (s) => /^https:\/\//i.test(s);
 const send = (ch, v) => { for (const w of [win, island]) if (w && !w.isDestroyed()) w.webContents.send(ch, v); };
-const LOGIN = { args: ['--login'] };
+const LOGIN = MAC ? {} : { args: ['--login'] }; // macOS itself says whether it opened the app at login
 function saveDevice() { clearTimeout(retryDevice); try { writeJson(at('device.json'), device); } catch { retryDevice = setTimeout(saveDevice, 2000); } }
 
 function loadClient() {
@@ -119,11 +119,15 @@ async function iconOf(target) {
   if (isUrl(target)) return null;
   const l = linkOf(target), app_ = /\.(exe|lnk)$/i.test(target), tries = [() => target.startsWith(START) && target, () => l.appUserModelId && START + l.appUserModelId, async () => { const id = app_ && (await startMenu()).get(path.parse(target).name); return id && START + id; }, () => !app_ && target];
   for (const t of tries) { const id = await t(); if (id) try { return (await nativeImage.createThumbnailFromPath(id, { width: 96, height: 96 })).toDataURL(); } catch { /* try the next one */ } }
-  try { return (await app.getFileIcon(l.target && fs.existsSync(l.target) ? l.target : target, { size: 'large' })).toDataURL(); } catch { return null; }
+  try { return (await app.getFileIcon(l.target && fs.existsSync(l.target) ? l.target : target, { size: MAC ? 'normal' : 'large' })).toDataURL(); } catch { return null; }
 }
 const openTarget = (t) => (isUrl(t) ? shell.openExternal(t).then(() => '', (e) => e.message) : shell.openPath(t));
 function shortcuts() {
   const seen = new Map();
+  if (MAC) { // one folder deep: Utilities, and suites that keep their apps together
+    const look = (dir, deep) => { let l = []; try { l = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; } for (const d of l) { const f = path.join(dir, d.name); if (/\.app$/.test(d.name)) seen.set(d.name.slice(0, -4), f); else if (deep && d.isDirectory()) look(f); } };
+    for (const dir of ['/System/Applications', '/Applications', path.join(app.getPath('home'), 'Applications')]) look(dir, true);
+  }
   for (const base of [process.env.ProgramData, process.env.APPDATA]) {
     if (!base) continue;
     const dir = path.join(base, 'Microsoft', 'Windows', 'Start Menu', 'Programs');
@@ -151,6 +155,10 @@ function readTargets() {
 // ——— time tracking ———
 let sinceSave = 0;
 function startWatch() {
+  if (MAC) { // the system says which app is in front, without a permission, and only when it changes
+    const ask = () => execFile('/bin/sh', ['-c', '/usr/bin/lsappinfo info -only bundlepath "$(/usr/bin/lsappinfo front)"'], (_e, out) => { front = String(out).match(/="(.+)"/)?.[1] || ''; });
+    systemPreferences.subscribeWorkspaceNotification('NSWorkspaceDidActivateApplicationNotification', ask); ask();
+  }
   const fake = !app.isPackaged && process.env.SAVEPOINT_FG; // for development checks only
   if (process.platform === 'win32' || fake) {
     const exe = [fake, path.join(process.resourcesPath, 'fg.exe'), path.join(__dirname, 'native', 'fg.exe')].find((f) => f && fs.existsSync(f));
@@ -219,19 +227,20 @@ function openQuick() {
 }
 function closeQuick() { island.setFocusable(false); mode = 'full'; island.hide(); showIsland(true); }
 function makeIsland() {
-  island = new BrowserWindow({ width: 400, height: 52, show: false, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, focusable: false, hasShadow: false, title: 'Savepoint',
+  island = new BrowserWindow({ width: 400, height: 52, show: false, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, focusable: false, hasShadow: false, title: 'Savepoint', ...(MAC && { type: 'panel' }), // a panel takes the keyboard without bringing Savepoint to the front
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
   island.setAlwaysOnTop(true, 'screen-saver');
+  island.on('close', (e) => { if (!quitting) { e.preventDefault(); closeQuick(); } });
   island.on('blur', () => { if (mode === 'input') closeQuick(); });
   island.on('will-move', () => { moved = true; });
   island.on('moved', () => { if (!moved) return; moved = false; const b = island.getBounds(); device.islandAt = { x: Math.round(b.x + b.width / 2), y: b.y }; saveDevice(); });
   island.loadURL('app://savepoint/island.html');
 }
 function makeTray() {
-  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png')).resize({ width: 32, height: 32 }));
+  tray = new Tray(MAC ? path.join(__dirname, 'build', 'trayTemplate.png') : nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png')).resize({ width: 32, height: 32 }));
   tray.setToolTip('Savepoint');
   tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open Savepoint', click: () => { win.show(); win.focus(); } }, { label: 'Quick note', click: openQuick }, { type: 'separator' }, { label: 'Quit', click: () => { quitting = true; app.quit(); } }]));
-  tray.on('click', () => { win.show(); win.focus(); });
+  if (!MAC) tray.on('click', () => { win.show(); win.focus(); });
 }
 
 // The first unlock of a new day shows the home screen once, if Savepoint is allowed to open by itself.
@@ -315,7 +324,7 @@ const handlers = {
   },
   // A program, a document or a whole folder
   async pickProgram(folder) {
-    const r = await dialog.showOpenDialog(win, { title: 'What to open when you start working', properties: [folder ? 'openDirectory' : 'openFile'] });
+    const r = await dialog.showOpenDialog(win, { title: 'What to open when you start working', ...(MAC && !folder && { defaultPath: '/Applications' }), properties: [folder ? 'openDirectory' : 'openFile'] });
     return r.canceled ? null : r.filePaths[0];
   },
   // A goal can have its own set. Without a list it goes back to the common one.
@@ -361,9 +370,9 @@ const handlers = {
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.show(); win?.focus(); });
+  for (const e of ['second-instance', 'activate']) app.on(e, () => { if (win?.isMinimized()) win.restore(); win?.show(); win?.focus(); });
   app.on('before-quit', () => { quitting = true; });
-  app.setAppUserModelId('fi.jegosin.savepoint');
+  if (!MAC) app.setAppUserModelId('fi.jegosin.savepoint');
   app.whenReady().then(() => {
     // No page may leave the app or open windows. A crashed page comes back by itself, at most once a minute.
     app.on('web-contents-created', (_e, w) => {
@@ -396,12 +405,14 @@ else {
       titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#f4f1ec', height: 40 },
       webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
     });
-    win.setMenu(null);
+    if (MAC) Menu.setApplicationMenu(Menu.buildFromTemplate(['appMenu', 'fileMenu', 'editMenu', 'windowMenu'].map((role) => ({ role })))); else win.setMenu(null);
     win.once('ready-to-show', () => win.show());
     win.on('close', (e) => {
       if (quitting) return;
-      e.preventDefault(); win.hide(); showIsland(true); // stays next to the clock and keeps counting time
-      if (!device.trayTold) { device.trayTold = true; saveDevice(); tray.displayBalloon({ title: 'Savepoint is still running', content: 'It sits next to the clock and keeps track of time. Right-click the icon to quit.', iconType: 'none' }); }
+      e.preventDefault(); // stays next to the clock and keeps counting time
+      if (win.isFullScreen()) { win.once('leave-full-screen', () => win.hide()); win.setFullScreen(false); } else win.hide();
+      showIsland(true);
+      if (!MAC && !device.trayTold) { device.trayTold = true; saveDevice(); tray.displayBalloon({ title: 'Savepoint is still running', content: 'It sits next to the clock and keeps track of time. Right-click the icon to quit.', iconType: 'none' }); }
     });
     win.on('session-end', () => { quitting = true; if (state) persist(); }); // Windows is really shutting down
     const leave = () => { showIsland(true); if (syncTimer) queueSync(0); };
@@ -414,7 +425,7 @@ else {
     setInterval(() => { if (powerMonitor.getSystemIdleTime() < 600) queueSync(0); }, 5 * 60_000); // what other computers wrote
     hotkey = HOTKEYS.find((k) => globalShortcut.register(k, openQuick)) || null;
     setTimeout(commits, 4000); setInterval(commits, 5 * 60_000);
-    if (process.argv.includes('--login') && device.autorun && device.account) handlers.runLaunch(Model.current(state)?.goal?.id);
+    if ((MAC ? app.getLoginItemSettings().wasOpenedAtLogin : process.argv.includes('--login')) && device.autorun && device.account) handlers.runLaunch(Model.current(state)?.goal?.id);
   });
   app.on('will-quit', () => { globalShortcut.unregisterAll(); stopClaude?.(); if (device && state) persist(); });
   app.on('window-all-closed', () => app.quit());

@@ -10,7 +10,7 @@ body{background:var(--frame);color:var(--ink);font:400 16px/1.5 var(--font);over
 #cv{position:fixed;inset:0;width:100%;height:100%;transition:opacity .5s,transform .9s var(--ease)}
 body:is([data-v=goals],[data-v=diary]) #cv{opacity:0}
 /* window: a solid title bar and a frame, the scene sits inside */
-#bar{height:40px;display:flex;align-items:center;gap:10px;padding-left:14px;font-size:14px;letter-spacing:-.01em;-webkit-app-region:drag;transition:opacity .2s}#bar b{font-weight:600}#bar svg{margin-left:auto}.away #bar{opacity:.6}
+#bar{height:40px;display:flex;align-items:center;gap:10px;padding-left:calc(env(titlebar-area-x,0px) + 14px);font-size:14px;letter-spacing:-.01em;-webkit-app-region:drag;transition:opacity .2s}#bar b{font-weight:600}#bar svg{margin-left:auto}.away #bar{opacity:.6}
 #stage{position:absolute;inset:40px 8px 8px;border-radius:10px;overflow:clip;contain:layout;container-type:size;background:var(--ground);box-shadow:0 0 0 1px #00000073}
 #stage::after{content:'';position:fixed;inset:0;z-index:8;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff14;pointer-events:none}
 body::after{content:'';position:fixed;inset:0;border:1px solid #ffffff2e;border-radius:8px;pointer-events:none}

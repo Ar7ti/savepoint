@@ -2,13 +2,14 @@
 const path = require('node:path');
 const { Model } = require('./ui/merge');
 
-const KNOWN = /^(t3 ?code|code|cursor|windsurf|zed|antigravity|devenv|rider(64)?|idea(64)?|pycharm(64)?|webstorm(64)?|clion(64)?|sublime_text|notepad\+\+|blender|claude|chatgpt|codex|figma|photoshop|illustrator|afterfx|adobe premiere( pro)?|resolve|capcut|unity|godot|unrealeditor|obsidian|notion|(windows)?terminal|wezterm-gui|alacritty|warp|githubdesktop|gitkraken|docker desktop|postman|winword|excel|powerpnt)(\b|_|$)/i;
-const WEB = /^(chrome|msedge|firefox|brave|opera|vivaldi|arc|zen|browser)$/i; // counts as work when the goal has a page to open
-const NAMES = { code: 'VS Code', pycharm: 'PyCharm', idea: 'IntelliJ IDEA', webstorm: 'WebStorm', clion: 'CLion', sublime_text: 'Sublime Text', devenv: 'Visual Studio', windowsterminal: 'Terminal', winword: 'Word', excel: 'Excel', powerpnt: 'PowerPoint', chatgpt: 'ChatGPT', githubdesktop: 'GitHub Desktop', afterfx: 'After Effects', resolve: 'DaVinci Resolve', 'wezterm-gui': 'WezTerm' };
+const KNOWN = /^(t3 ?code|code|cursor|windsurf|zed|antigravity|devenv|rider(64)?|idea(64)?|pycharm(64)?|webstorm(64)?|clion(64)?|sublime_text|notepad\+\+|blender|claude|chatgpt|codex|figma|photoshop|illustrator|afterfx|adobe premiere( pro)?|resolve|capcut|unity|godot|unrealeditor|obsidian|notion|(windows)?terminal|wezterm-gui|alacritty|warp|githubdesktop|gitkraken|docker desktop|postman|winword|excel|powerpnt|visual studio code|xcode|android studio|intellij idea|sublime text|iterm2?|ghostty|kitty|docker|github desktop|davinci resolve|final cut pro|logic pro|sketch|pages|numbers|keynote|adobe (photoshop|illustrator|after effects)|microsoft (word|excel|powerpoint))(\b|_|$)/i;
+const WEB = /^((google )?chrome|msedge|microsoft edge|safari|firefox|brave( browser)?|opera|vivaldi|arc|zen|browser)$/i; // counts as work when the goal has a page to open
+const NAMES = { code: 'VS Code', pycharm: 'PyCharm', idea: 'IntelliJ IDEA', webstorm: 'WebStorm', clion: 'CLion', sublime_text: 'Sublime Text', devenv: 'Visual Studio', windowsterminal: 'Terminal', winword: 'Word', excel: 'Excel', powerpnt: 'PowerPoint', chatgpt: 'ChatGPT', githubdesktop: 'GitHub Desktop', afterfx: 'After Effects', resolve: 'DaVinci Resolve', 'wezterm-gui': 'WezTerm',
+  'visual studio code': 'VS Code', iterm: 'iTerm2', 'google chrome': 'Chrome', msedge: 'Edge', 'microsoft edge': 'Edge', 'brave browser': 'Brave', 'microsoft word': 'Word', 'microsoft excel': 'Excel', 'microsoft powerpoint': 'PowerPoint', 'adobe photoshop': 'Photoshop', 'adobe illustrator': 'Illustrator', 'adobe after effects': 'After Effects' }; // the same app has one name on both systems
 const IDLE = 180, GRACE = 180, LONG_IDLE = 1800;
 
-const base = (exe) => path.win32.basename(exe || '').replace(/\.exe$/i, '');
-function nameOf(exe) { const b = base(exe).replace(/(_v\d.*|64)$/i, ''); return NAMES[b.toLowerCase()] || b.replace(/\s*\(.*\)$/, '').replace(/^./, (c) => c.toUpperCase()); }
+const base = (exe) => path.win32.basename(exe || '').replace(/\.(exe|app)$/i, '');
+function nameOf(exe) { const b = base(exe).replace(/(_v\d.*|64| 20\d\d)$/i, ''); return NAMES[b.toLowerCase()] || b.replace(/\s*\(.*\)$/, '').replace(/^./, (c) => c.toUpperCase()); }
 const hash = (s) => { let h = 5381; for (const c of s) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
 
 class Tracker {

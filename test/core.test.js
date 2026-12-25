@@ -131,6 +131,9 @@ test('time tracking: counts work apps, not games or idle time', () => {
   run('C:\\Chrome\\chrome.exe', 60); assert.ok(Object.values(S.sessions).some((x) => x.app === 'Other apps')); assert.ok(run('C:\\Games\\GTA6.exe', 30).away > 60);
   t.manual = false; assert.equal(t.tick(S, { now: (now += 3000), exe: 'chrome.exe', idle: 0, web: true }).app, 'Chrome'); // the goal has a page to open
   assert.equal(nameOf('C:\\x\\Code.exe'), 'VS Code'); assert.equal(nameOf('pycharm64.exe'), 'PyCharm'); assert.equal(nameOf('Godot_v4.3-stable_win64.exe'), 'Godot');
+  // on a Mac the app in front is a bundle, and the same app has the same name as on Windows
+  for (const [app, name] of [['Visual Studio Code', 'VS Code'], ['Utilities/Terminal', 'Terminal'], ['iTerm', 'iTerm2'], ['Adobe Photoshop 2026/Adobe Photoshop 2026', 'Photoshop'], ['PyCharm CE', 'PyCharm CE']]) { const f = `/Applications/${app}.app`; assert.deepEqual([t.isWork(f, []), nameOf(f)], [true, name]); }
+  assert.equal(t.isWork('/Applications/Music.app', []), false); assert.equal(t.isWork('/Applications/Bear.app', ['/Applications/Bear.app']), true); assert.equal(t.tick(S, { now: (now += 3000), exe: '/Applications/Safari.app', idle: 0, web: true }).app, 'Safari');
   // Store apps are matched by package, not by the version in their folder
   const notes = 'C:\\Program Files\\WindowsApps\\Acme.Notes_4.2.0_x64__8wekyb3d8bbwe\\Notes.exe', store = ['shell:AppsFolder\\Acme.Notes_8wekyb3d8bbwe!App'];
   assert.equal(t.isWork(notes, store), true); assert.equal(t.isWork(notes, []), false); assert.equal(t.isWork('C:\\x\\Other.exe', store), false);

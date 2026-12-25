@@ -4,6 +4,8 @@ const path = require('node:path');
 const { Model } = require('./ui/merge');
 
 const SKIP = /^(node_modules|AppData|Application Data|Library|venv|\.venv|dist|build|target|Saved Games|Music|Videos|OneDriveTemp|\$.*|\..*)$/i;
+// On a Mac these folders make the system ask for access, so they are left alone.
+const ASKS = /^(Desktop|Documents|Downloads|Pictures|Movies)$/;
 async function findRepos(home, depth = 5, limit = 15000) {
   const repos = []; let level = [home], seen = 0;
   for (let d = 0; d < depth && level.length; d++) {
@@ -12,7 +14,7 @@ async function findRepos(home, depth = 5, limit = 15000) {
       if (++seen > limit) return repos;
       let items; try { items = await fs.readdir(dir, { withFileTypes: true }); } catch { continue; }
       if (items.some((i) => i.name === '.git' && i.isDirectory())) { repos.push(dir); if (dir !== home) continue; }
-      for (const i of items) if (i.isDirectory() && !SKIP.test(i.name)) next.push(path.join(dir, i.name));
+      for (const i of items) if (i.isDirectory() && !SKIP.test(i.name) && !(process.platform === 'darwin' && dir === home && ASKS.test(i.name))) next.push(path.join(dir, i.name));
     }
     level = next;
   }

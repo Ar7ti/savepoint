@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 !define APP "Savepoint"
-!define VER "0.4.1"
+!define VER "0.5.0"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
 Name "${APP}"
 OutFile "..\dist\Savepoint-Setup.exe"
