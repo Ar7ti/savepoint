@@ -11,29 +11,32 @@ async function findRepos(home, depth = 5, limit = 15000) {
     for (const dir of level) {
       if (++seen > limit) return repos;
       let items; try { items = await fs.readdir(dir, { withFileTypes: true }); } catch { continue; }
-      if (items.some((i) => i.name === '.git' && i.isDirectory())) { repos.push(dir); continue; }
+      if (items.some((i) => i.name === '.git' && i.isDirectory())) { repos.push(dir); if (dir !== home) continue; }
       for (const i of items) if (i.isDirectory() && !SKIP.test(i.name)) next.push(path.join(dir, i.name));
     }
     level = next;
   }
   return repos;
 }
-async function readLog(file, repo, since, out) {
+async function readLog(file, repo, since, out, gone) {
   let text; try { text = await fs.readFile(file, 'utf8'); } catch { return; }
   for (const line of text.split('\n')) {
-    const m = line.match(/^\S+ (\S+) .*? (\d{9,}) [+-]\d{4}\tcommit(?: \([^)]*\))?: (.*)$/);
-    if (m && m[2] * 1000 >= since) out.set(m[1], { day: Model.today(m[2] * 1000), r: repo, m: m[3].slice(0, 90) });
+    const m = line.match(/^(\S+) (\S+) .*? (\d{9,}) [+-]\d{4}\tcommit(?: \(([^)]*)\))?: (.*)$/); if (!m || m[3] * 1000 < since) continue;
+    if (m[4] === 'amend') gone.add(m[1].slice(0, 10)); // the commit was rewritten, the old one no longer counts
+    out.set(m[2], { day: Model.today(m[3] * 1000), h: m[2].slice(0, 10), t: m[3] * 1000, r: repo, m: m[5].slice(0, 90) });
   }
 }
-async function commits(repos, since) {
-  const out = new Map();
+// Adds new commits to the ones already known: a finished day or a deleted worktree must not take them away.
+async function commits(repos, since, known = {}) {
+  const out = new Map(), gone = new Set();
   for (const dir of repos) {
     const git = path.join(dir, '.git'), name = path.basename(dir);
-    await readLog(path.join(git, 'logs', 'HEAD'), name, since, out);
+    await readLog(path.join(git, 'logs', 'HEAD'), name, since, out, gone);
     let trees = []; try { trees = await fs.readdir(path.join(git, 'worktrees')); } catch { /* no worktrees */ }
-    for (const t of trees) await readLog(path.join(git, 'worktrees', t, 'logs', 'HEAD'), name, since, out);
+    for (const t of trees) await readLog(path.join(git, 'worktrees', t, 'logs', 'HEAD'), name, since, out, gone);
   }
-  const by = {}; for (const { day, r, m } of out.values()) (by[day] ||= []).push({ r, m });
+  const by = {}; for (const { day, ...g } of out.values()) (by[day] ||= []).push(g);
+  for (const d in by) by[d] = [...new Map([...(known[d] || []), ...by[d]].map((g) => [g.h, g])).values()].filter((g) => !gone.has(g.h)).sort((a, b) => a.t - b.t);
   return by;
 }
 module.exports = { findRepos, commits };

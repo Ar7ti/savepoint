@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, dialog, safeStorage, protocol, net, 
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { spawn } = require('node:child_process');
+const { spawn, execFile } = require('node:child_process');
 const crypto = require('node:crypto');
 const google = require('./google');
 const news = require('./news');
@@ -20,20 +20,42 @@ const at = (...p) => path.join(app.getPath('userData'), ...p);
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 function writeJson(f, v) {
   fs.mkdirSync(path.dirname(f), { recursive: true });
-  fs.writeFileSync(f + '.tmp', JSON.stringify(v));
+  fs.writeFileSync(f + '.tmp', JSON.stringify(v), { flush: true });
   fs.renameSync(f + '.tmp', f);
 }
 
 const HOTKEYS = ['Control+Shift+Space', 'Control+Alt+Space', 'Control+Shift+Enter'];
-let island, tray, tracker, quitting = false, front = '', hotkey = null, workNow = { active: false }, extra = [];
-let win, state, device, session = null, client = null, sync = { status: 'off' }, syncTimer, syncing = false, again = false;
+let island, tray, tracker, quitting = false, front = '', hotkey = null, workNow = { active: false }, extra = [], sayUntil = 0, retry;
+let win, state, device, session = null, client = null, sync = { status: 'off' }, syncTimer = null, syncing = null, again = false, retryDevice;
 
 const dataFile = () => at('saves', `${device.account || 'local'}.json`);
-const loadState = () => mergeState(empty(), readJson(dataFile(), null));
+// Only a missing file means "no data yet". A busy or damaged one must not be taken for empty and saved over.
+function readSafe(f) {
+  let text, d;
+  for (let i = 0; text == null; i++) try { text = fs.readFileSync(f, 'utf8'); } catch (e) {
+    if (e.code === 'ENOENT') return null;
+    if (i < 20) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100); continue; }
+    dialog.showErrorBox('Savepoint can’t open your data', `Another program is using this file:\n${f}\nClose it and open Savepoint again. Nothing is lost.`); app.exit(1); throw e;
+  }
+  try { d = JSON.parse(text); if (!d || typeof d !== 'object') throw 0; } catch { // damaged: keep it aside and take the copy from the last start
+    fs.copyFileSync(f, f.replace(/json$/, `broken-${Date.now()}.json`)); d = readJson(f + '.bak', null);
+    dialog.showErrorBox('A Savepoint file was damaged', d ? 'Savepoint opened the copy from the last start. The damaged file is kept next to it.' : 'Savepoint couldn’t read it. The damaged file is kept in the same folder.'); return d;
+  }
+  try { fs.copyFileSync(f, f + '.bak'); } catch { /* the copy is busy: next time */ }
+  return d;
+}
+const loadState = () => mergeState(empty(), readSafe(dataFile()));
+// Writes the state to the disk. If the disk is busy, tries again in two seconds.
+function persist() {
+  clearTimeout(retry); if (!device.account) return true;
+  try { writeJson(dataFile(), state); return true; } catch { retry = setTimeout(persist, 2000); return false; }
+}
+function changed(tell = true) { persist(); queueSync(); if (tell) send('state', state); }
+const setOf = (goal) => device.places?.[goal] || device.launch || []; // what opens for work on this goal
 const isUrl = (s) => /^https:\/\//i.test(s);
 const send = (ch, v) => { for (const w of [win, island]) if (w && !w.isDestroyed()) w.webContents.send(ch, v); };
 const LOGIN = { args: ['--login'] };
-const saveDevice = () => writeJson(at('device.json'), device);
+function saveDevice() { clearTimeout(retryDevice); try { writeJson(at('device.json'), device); } catch { retryDevice = setTimeout(saveDevice, 2000); } }
 
 function loadClient() {
   for (const f of [at('google.json'), path.join(process.resourcesPath, 'google.json'), path.join(__dirname, 'google.json')]) {
@@ -50,41 +72,54 @@ function loadSession() {
   try { return JSON.parse(safeStorage.decryptString(fs.readFileSync(at('session.bin')))); } catch { return null; }
 }
 
-function setSync(status, error) { sync = { status, error, at: status === 'ok' ? Date.now() : sync.at }; send('sync', sync); }
+function setSync(status, error, expired) { sync = { status, error, expired, at: status === 'ok' ? Date.now() : sync.at }; send('sync', sync); }
 function queueSync(ms = 4000) { if (session) { clearTimeout(syncTimer); syncTimer = setTimeout(runSync, ms); } }
-async function runSync() {
-  if (!session || !client) return;
-  if (syncing) { again = true; return; }
-  syncing = true;
-  const who = session;
+function runSync() {
+  clearTimeout(syncTimer); syncTimer = null;
+  if (!session || !client) return Promise.resolve();
+  if (syncing) { again = true; return syncing; }
+  return (syncing = syncOnce(session));
+}
+async function syncOnce(who) {
   setSync('busy');
   try {
     const token = await google.accessToken(client, who);
     const remote = await google.readRemote(token);
     if (who !== session) return;
     const merged = mergeState(state, remote.state);
-    if (JSON.stringify(merged) !== JSON.stringify(state)) { state = merged; writeJson(dataFile(), state); send('state', state); }
+    if (JSON.stringify(merged) !== JSON.stringify(state)) { state = merged; persist(); send('state', state); }
     if (JSON.stringify(merged) !== JSON.stringify(remote.state)) await google.writeRemote(token, remote.id, merged);
     if (who === session) setSync('ok');
   } catch (e) {
-    if (who === session) setSync('error', e.code === 'invalid_grant' ? 'Your sign-in expired. Sign out and sign in again.' : 'Can’t reach Google Drive. Your notes are saved on this computer.');
+    if (e.status === 401) who.access = null; // the next sync asks for a new pass
+    const old = e.code === 'invalid_grant'; if (who === session) setSync('error', old ? 'Your Google sign-in expired. Sign out and sign in again.' : 'Can’t reach Google Drive. Your notes are saved on this computer.', old);
   } finally {
-    syncing = false;
+    syncing = null;
     if (again) { again = false; queueSync(500); }
   }
 }
 
 const snapshot = () => ({
-  state, sync, launch: device.launch || [], account: device.account, user: session?.user || null, googleReady: !!client,
+  state, sync, launch: device.launch || [], places: device.places || {}, account: device.account, user: session?.user || null, googleReady: !!client,
   autostart: app.getLoginItemSettings(LOGIN).openAtLogin, version: app.getVersion(), channels: device.channels || news.DEFAULT,
   claude: { on: !!device.claude, at: device.claude?.at || 0 }, hotkey, autorun: !!device.autorun, islandOn: device.island !== false, quickUsed: !!device.quickUsed, work: workNow,
 });
 
+const START = 'shell:AppsFolder\\'; // how Windows addresses anything in the Start menu, Store apps included
+function linkOf(target) { if (process.platform === 'win32' && /\.lnk$/i.test(target)) try { return shell.readShortcutLink(target); } catch { /* not every shortcut can be read */ } return {}; }
+// Name → address of everything in the Start menu. Store apps have no shortcut files, only Windows can list them.
+let menu;
+const startMenu = () => (menu ||= new Promise((ok) => {
+  if (process.platform !== 'win32') return ok(new Map());
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8;(New-Object -ComObject Shell.Application).NameSpace('shell:AppsFolder').Items()|%{$_.Name+[char]9+$_.Path}"], { windowsHide: true, timeout: 10_000, maxBuffer: 4e6 },
+    (_e, out) => ok(new Map(String(out || '').split(/\r?\n/).filter((l) => l.includes('\t')).map((l) => l.split('\t')))));
+}));
+// The Start menu knows the sharpest icon. The file's own icon is only 32 pixels and sometimes blank.
 async function iconOf(target) {
   if (isUrl(target)) return null;
-  let file = target;
-  if (process.platform === 'win32' && /\.lnk$/i.test(target)) { try { const l = shell.readShortcutLink(target); if (l.target && fs.existsSync(l.target)) file = l.target; } catch { /* keep the shortcut icon */ } }
-  try { return (await app.getFileIcon(file, { size: 'large' })).toDataURL(); } catch { return null; }
+  const l = linkOf(target), app_ = /\.(exe|lnk)$/i.test(target), tries = [() => target.startsWith(START) && target, () => l.appUserModelId && START + l.appUserModelId, async () => { const id = app_ && (await startMenu()).get(path.parse(target).name); return id && START + id; }, () => !app_ && target];
+  for (const t of tries) { const id = await t(); if (id) try { return (await nativeImage.createThumbnailFromPath(id, { width: 96, height: 96 })).toDataURL(); } catch { /* try the next one */ } }
+  try { return (await app.getFileIcon(l.target && fs.existsSync(l.target) ? l.target : target, { size: 'large' })).toDataURL(); } catch { return null; }
 }
 const openTarget = (t) => (isUrl(t) ? shell.openExternal(t).then(() => '', (e) => e.message) : shell.openPath(t));
 function shortcuts() {
@@ -93,17 +128,24 @@ function shortcuts() {
     if (!base) continue;
     const dir = path.join(base, 'Microsoft', 'Windows', 'Start Menu', 'Programs');
     let files = []; try { files = fs.readdirSync(dir, { recursive: true }); } catch { continue; }
-    for (const f of files) if (/\.lnk$/i.test(f) && !/uninstall|удал|readme|help|справка|documentation/i.test(f)) seen.set(path.parse(f).name, path.join(dir, f));
+    for (const f of files) if (/\.lnk$/i.test(f) && !/un-?install|удал|readme|help|справка|documentation|^startup\\/i.test(f)) seen.set(path.parse(f).name, path.join(dir, f));
   }
-  return [...seen].map(([name, target]) => ({ name, target })).sort((a, b) => a.name.localeCompare(b.name));
+  return [...seen].map(([name, target]) => ({ name, target }));
+}
+// Everything that can be opened for work: shortcuts without manuals and web pages, plus Store apps. Work apps go first.
+async function programs() {
+  menu = null; const store = await startMenu();
+  const list = shortcuts().flatMap((a) => { const exe = linkOf(a.target).target || ''; return /\.(pdf|html?|chm|txt|url)$/i.test(exe) ? [] : [{ ...a, work: KNOWN.test(a.name) || KNOWN.test(path.parse(exe).name) }]; }), have = new Set(list.map((a) => a.name));
+  for (const [name, id] of store) if (/^[^\\]+_[a-z0-9]{13}!/i.test(id) && !have.has(name)) list.push({ name, target: START + id, work: KNOWN.test(name) });
+  return list.sort((a, b) => b.work - a.work || a.name.localeCompare(b.name));
 }
 // First run: finds the apps the person works in.
-function detect() {
-  const all = shortcuts(), want = [/^t3 ?code/i, /^cursor$/i, /^visual studio code$/i, /^claude$/i, /^chatgpt$/i, /^codex$/i, /^figma$/i];
-  return want.flatMap((re) => all.find((a) => re.test(a.name)) || []).slice(0, 3);
+async function detect() {
+  const all = await programs(), want = [/^t3 ?code/i, /^cursor$/i, /^visual studio code$/i, /^claude$/i, /^chatgpt$/i, /^codex$/i, /^figma$/i];
+  if (!device.launch) handlers.setLaunch({ list: want.flatMap((re) => all.find((a) => re.test(a.name)) || []).slice(0, 3) });
 }
 function readTargets() {
-  extra = (device.launch || []).filter((l) => !isUrl(l.target)).map(({ target }) => { if (process.platform === 'win32' && /\.lnk$/i.test(target)) { try { return shell.readShortcutLink(target).target || target; } catch { /* keep the shortcut name */ } } return target; });
+  extra = [device.launch || [], ...Object.values(device.places || {})].flat().filter((l) => !isUrl(l.target)).map(({ target }) => { const l = linkOf(target); return l.args?.match(/--processStart "?([^"]+?\.exe)/i)?.[1] || l.target || target; });
 }
 
 // ——— time tracking ———
@@ -123,20 +165,31 @@ function startWatch() {
 function beat(now = Date.now()) {
   if (!device.account) return;
   const was = workNow.active;
-  workNow = { ...tracker.tick(state, { now, exe: front, idle: powerMonitor.getSystemIdleTime(), extra }), manual: tracker.manual };
+  const idle = locked ? Infinity : powerMonitor.getSystemIdleTime(), goal = Model.current(state)?.goal?.id;
+  workNow = { ...tracker.tick(state, { now, exe: front, idle, extra, web: setOf(goal).some((l) => isUrl(l.target)) }), manual: tracker.manual };
   const day = Model.today(now), mine = Object.fromEntries(Object.entries(state.sessions).filter(([, s]) => s.day === day));
   workNow.today = Object.values(mine).reduce((a, s) => a + (s.sec || s.min * 60), 0);
-  send('work', { ...workNow, sessions: mine });
-  if ((workNow.active && now - sinceSave > 30_000) || (was && !workNow.active)) { sinceSave = now; writeJson(dataFile(), state); if (was && !workNow.active) queueSync(); }
-  showIsland(was !== workNow.active);
+  send('work', { ...workNow, sessions: mine, quickUsed: !!device.quickUsed, launch: device.launch });
+  if ((workNow.active && now - sinceSave > 30_000) || (was && !workNow.active)) { sinceSave = now; persist(); if (was && !workNow.active) queueSync(); }
+  showIsland(was !== workNow.active); drift(idle);
 }
-let repos = null, scanned = 0;
+// One quiet reminder after ten minutes in something else, no sound and no second one.
+let reminded = false;
+function drift(idle) {
+  if (!workNow.away) reminded = false;
+  const c = Model.current(state);
+  if (reminded || workNow.away < 600 || !workNow.away || idle > 60 || !c || device.island === false || mode === 'input' || win.isFocused()) return;
+  reminded = true; say(`Back to: ${c.title}`, 9000);
+}
+let locked = false, repos = null, scanned = 0;
 async function commits() {
   if (!device.account) return;
   if (!repos || Date.now() - scanned > 6 * 3600e3) { scanned = Date.now(); repos = await git.findRepos(app.getPath('home')); }
   let fresh = false;
-  for (const [d, list] of Object.entries(await git.commits(repos, Date.now() - 3 * 864e5))) if (JSON.stringify(state.auto[d]?.git) !== JSON.stringify(list)) { state.auto[d] = { git: list, at: Date.now() }; fresh = true; }
-  if (fresh) { writeJson(dataFile(), state); send('state', state); }
+  const mine = (d) => `${d}.${device.machine}`, since = Date.now() - 3 * 864e5, known = Object.fromEntries([0, 1, 2, 3, 4].map((i) => Model.today(Date.now() - i * 864e5)).map((d) => [d, state.auto[mine(d)]?.git]));
+  const got = await git.commits(repos, since, known); if (!device.account) return;
+  for (const [d, list] of Object.entries(got)) if (JSON.stringify(state.auto[mine(d)]?.git) !== JSON.stringify(list)) { state.auto[mine(d)] = { git: list, at: Model.tick(state.auto[mine(d)]) }; fresh = true; }
+  if (fresh) changed();
 }
 
 // ——— the island on top of windows ———
@@ -148,15 +201,20 @@ function place(m) {
   island.webContents.send('mode', m);
 }
 function unfold(ms) { clearTimeout(fold); if (mode !== 'full') place('full'); fold = setTimeout(() => { if (mode === 'full') place('mini'); }, ms); }
-function islandInfo(say) { const c = Model.current(state); island.webContents.send('info', { title: c?.title || 'No step picked', goal: c?.goal?.t || '', today: workNow.today || 0, app: workNow.app, hotkey, say }); }
+function islandInfo(text, ms) { island.webContents.send('info', { title: Model.current(state)?.title || 'No step picked', today: workNow.today || 0, say: text, ms }); }
+function say(text, ms = 4500) {
+  islandInfo(text, ms); sayUntil = Date.now() + ms; place('full'); island.setFocusable(false);
+  if (!island.isVisible()) island.showInactive(); unfold(ms); setTimeout(showIsland, ms + 50);
+}
 function showIsland(changed) {
-  if (!island || mode === 'input') return;
+  if (!island || mode === 'input' || Date.now() < sayUntil) return;
   const want = device.island !== false && workNow.active && workNow.here && !(win.isVisible() && win.isFocused());
   if (want) { islandInfo(); if (!island.isVisible()) { place('full'); island.showInactive(); unfold(7000); } else if (changed) unfold(5000); } else if (island.isVisible()) island.hide();
 }
 function openQuick() {
   if (!device.account) return void win.show();
   if (mode === 'input' && island.isVisible()) return closeQuick();
+  sayUntil = 0;
   clearTimeout(fold); islandInfo(); place('input'); island.setFocusable(true); island.show(); island.focus();
 }
 function closeQuick() { island.setFocusable(false); mode = 'full'; island.hide(); showIsland(true); }
@@ -176,6 +234,10 @@ function makeTray() {
   tray.on('click', () => { win.show(); win.focus(); });
 }
 
+// The first unlock of a new day shows the home screen once, if Savepoint is allowed to open by itself.
+function seen() { const d = Model.today(), first = device.seen !== d; if (first) { device.seen = d; saveDevice(); } return first; }
+function greet() { queueSync(0); if (device.account && app.getLoginItemSettings(LOGIN).openAtLogin && seen()) { send('morning'); win.show(); win.focus(); } }
+
 // ——— Claude ———
 let stopClaude = null; const claudeDid = [];
 function startClaude() { if (device.claude && !stopClaude) stopClaude = claude.serve(app.getPath('userData'), fromClaude); }
@@ -184,26 +246,25 @@ function fromClaude(op, args) {
   if (op === 'hello') { send('claude', device.claude); return true; }
   if (!device.account) throw new Error('Savepoint is open but not set up yet. Ask the user to choose how to start on its first screen.');
   const next = structuredClone(state), r = claude.run(next, op, args);
-  if (r.back) { state = next; claudeDid.push({ ...r.back, say: r.say }); if (claudeDid.length > 30) claudeDid.shift(); writeJson(dataFile(), state); queueSync(); send('state', state); }
+  if (r.back) { state = next; claudeDid.push({ ...r.back, say: r.say }); if (claudeDid.length > 30) claudeDid.shift(); changed(); }
   send('claude', { ...device.claude, say: r.say });
   return r.out;
 }
 
 const handlers = {
   init: () => snapshot(),
-  save(next) { state = mergeState(state, next); writeJson(dataFile(), state); queueSync(); },
-  focus(on) { tracker.manual = !!on; if (on) { tracker.stretch = 0; tracker.lastWork = 0; } beat(); },
-  quick({ text, step }) {
-    const r = quick(state, String(text), step ? 'step' : '', crypto.randomUUID().slice(0, 8)); if (!r) return null;
-    writeJson(dataFile(), state); queueSync(); send('state', state);
-    if (!device.quickUsed) { device.quickUsed = true; saveDevice(); }
-    islandInfo(r.say); island.setFocusable(false); place('full'); unfold(4500); return r;
+  save(next) { if (!device.account) return; state = mergeState(state, next); queueSync(); if (!persist()) throw new Error('Can’t write to the disk. Trying again.'); },
+  focus(on) { Object.assign(tracker, { manual: !!on, lastWork: 0, stretch: 0, long: false }); beat(); },
+  quick({ text, mode }) {
+    const r = quick(state, String(text), mode, crypto.randomUUID().slice(0, 8)); if (!r) return null;
+    changed(); if (!device.quickUsed) { device.quickUsed = true; saveDevice(); }
+    say(r.say); return r;
   },
   quickClose: () => closeQuick(),
   islandHover(on) { if (mode === 'input') return; if (on) { clearTimeout(fold); if (mode !== 'full') place('full'); } else unfold(900); },
   openMain() { win.show(); win.focus(); },
   setOption({ name, value }) { if (['island', 'autorun'].includes(name)) { device[name] = !!value; saveDevice(); showIsland(true); } },
-  startLocal() { device.account = 'local'; writeJson(at('device.json'), device); state = loadState(); return snapshot(); },
+  startLocal() { device.account = 'local'; saveDevice(); state = loadState(); commits(); return snapshot(); },
   async signIn() {
     if (!client) throw new Error('Google sign-in isn’t set up yet.');
     const s = await google.signIn(client, (url) => shell.openExternal(url));
@@ -211,24 +272,22 @@ const handlers = {
     session = s;
     saveSession();
     device.account = 'g' + s.user.id;
-    writeJson(at('device.json'), device);
+    saveDevice();
     state = mergeState(loadState(), local);
-    if (!state.profile.name) state.profile = { name: s.user.name, at: Date.now() };
-    writeJson(dataFile(), state);
-    if (local) fs.rmSync(at('saves', 'local.json'), { force: true });
-    await runSync();
+    if (!state.profile.name) state.profile = { name: s.user.name, at: 1 }; // the name chosen on another computer wins
+    if (persist() && local) fs.rmSync(at('saves', 'local.json'), { force: true });
+    await runSync(); commits();
     win.show();
     return snapshot();
   },
   async signOut() {
-    await runSync(); claudeDid.length = 0;
-    const old = session;
+    // The access itself is not revoked: that would sign out the person's other computers too.
+    await syncing; await runSync(); persist(); claudeDid.length = 0;
     session = null;
     saveSession();
-    if (old) google.revoke(old);
-    device.account = null;
-    writeJson(at('device.json'), device);
-    state = empty();
+    device.account = null; device.machine = tracker.machine = crypto.randomUUID().slice(0, 6); // what comes next is counted apart, so a later sign-in adds to the account instead of replacing
+    saveDevice();
+    state = empty(); workNow = { active: false }; tracker.manual = false; showIsland();
     setSync('off');
     return snapshot();
   },
@@ -243,7 +302,7 @@ const handlers = {
     shell.showItemInFolder(file); return 'folder';
   },
   claudeAsk({ kind, title }) { return shell.openExternal('claude://claude.ai/new?q=' + encodeURIComponent(claude.PROMPTS[kind](String(title || '')))); },
-  claudeUndo() { claude.undo(state, claudeDid); writeJson(dataFile(), state); queueSync(); send('state', state); return claudeDid.at(-1)?.say; }, // undo goes one by one, newest first
+  claudeUndo() { claude.undo(state, claudeDid); changed(); return claudeDid.at(-1)?.say; }, // undo goes one by one, newest first
   claudeOff() { stopClaude?.(); stopClaude = null; delete device.claude; saveDevice(); },
   syncNow: () => runSync(),
   async pickClient() {
@@ -254,23 +313,29 @@ const handlers = {
     fs.writeFileSync(at('google.json'), text);
     return true;
   },
-  async pickProgram() {
-    const r = await dialog.showOpenDialog(win, { title: 'What to open when you start working', filters: [{ name: 'Programs', extensions: ['exe', 'lnk', 'bat', 'url'] }], properties: ['openFile'] });
-    return r.canceled ? null : { name: path.parse(r.filePaths[0]).name, target: r.filePaths[0] };
+  // A program, a document or a whole folder
+  async pickProgram(folder) {
+    const r = await dialog.showOpenDialog(win, { title: 'What to open when you start working', properties: [folder ? 'openDirectory' : 'openFile'] });
+    return r.canceled ? null : r.filePaths[0];
   },
-  setLaunch(list) { device.launch = list.map(({ name, target }) => ({ name: String(name), target: String(target) })); saveDevice(); readTargets(); },
-  // Only launches what is saved on this computer: this list never comes from the cloud.
-  async runLaunch() {
+  // A goal can have its own set. Without a list it goes back to the common one.
+  setLaunch({ list, goal }) {
+    const l = list?.map(({ name, target }) => ({ name: String(name), target: String(target) }));
+    if (!goal) device.launch = l; else if (l) (device.places ||= {})[goal] = l; else delete device.places?.[goal];
+    saveDevice(); readTargets();
+  },
+  // Only launches what is saved on this computer: these lists never go to the cloud and never come from it.
+  async runLaunch(goal) {
     const failed = [];
-    for (const { name, target } of device.launch || []) if (await openTarget(target)) failed.push(name);
+    for (const { name, target } of setOf(goal)) if (await openTarget(target)) failed.push(name);
     return failed;
   },
-  async runOne(i) { const l = device.launch?.[i]; return l ? openTarget(l.target) : ''; },
-  programs: () => shortcuts(),
+  async runOne({ i, goal }) { const l = setOf(goal)[i]; return l ? openTarget(l.target) : ''; },
+  programs,
   icons: async (targets) => Object.fromEntries(await Promise.all(targets.map(async (t) => [t, await iconOf(t)]))),
   news: (force) => news.load(at('news.json'), device.channels || news.DEFAULT, force),
-  async addChannel(text) { const c = await news.resolve(text); device.channels = [...(device.channels || news.DEFAULT).filter((x) => x.id !== c.id), c]; writeJson(at('device.json'), device); return device.channels; },
-  removeChannel(id) { device.channels = (device.channels || news.DEFAULT).filter((x) => x.id !== id); writeJson(at('device.json'), device); return device.channels; },
+  async addChannel(text) { const c = await news.resolve(text); device.channels = [...(device.channels || news.DEFAULT).filter((x) => x.id !== c.id), c]; saveDevice(); return device.channels; },
+  removeChannel(id) { device.channels = (device.channels || news.DEFAULT).filter((x) => x.id !== id); saveDevice(); return device.channels; },
   openLink(url) { if (isUrl(url)) return shell.openExternal(url); },
   setAutostart(on) { app.setLoginItemSettings({ openAtLogin: !!on, ...LOGIN }); return app.getLoginItemSettings(LOGIN).openAtLogin; },
   async exportData() {
@@ -283,12 +348,14 @@ const handlers = {
     const r = await dialog.showOpenDialog(win, { title: 'Savepoint data file', filters: [{ name: 'JSON', extensions: ['json'] }], properties: ['openFile'] });
     if (r.canceled) return null;
     const d = readJson(r.filePaths[0], null);
-    if (d?.v !== 1 || !d.nodes) throw new Error('This isn’t a Savepoint data file.');
-    if (!device.account) { device.account = 'local'; writeJson(at('device.json'), device); state = loadState(); }
-    state = mergeState(state, d);
-    writeJson(dataFile(), state);
-    queueSync();
-    return snapshot();
+    const fits = (m, ...texts) => Object.values(m || {}).every((x) => x && typeof x === 'object' && texts.every((k) => x[k] == null || typeof x[k] === 'string'));
+    if (d?.v !== 1 || !d.nodes || !fits(d.nodes, 't', 'why', 'p') || !fits(d.diary, 'did', 'good', 'bad', 'next') || !fits(d.sessions, 'title', 'app') || !fits(d.auto)) throw new Error('This isn’t a Savepoint data file.');
+    if (!device.account) { device.account = 'local'; saveDevice(); state = loadState(); }
+    // A copy is loaded to get things back: what was deleted after it was made returns.
+    const was = JSON.stringify(state), back = Object.keys(d.nodes).filter((id) => !d.nodes[id].del && state.nodes[id]?.del);
+    state = mergeState(state, d); for (const id of back) state.nodes[id] = Model.edit(state.nodes[id], { del: false });
+    changed(false);
+    return { ...snapshot(), back, same: JSON.stringify(state) === was };
   },
 };
 
@@ -298,10 +365,15 @@ else {
   app.on('before-quit', () => { quitting = true; });
   app.setAppUserModelId('fi.jegosin.savepoint');
   app.whenReady().then(() => {
-    device = readJson(at('device.json'), {});
+    // No page may leave the app or open windows. A crashed page comes back by itself, at most once a minute.
+    app.on('web-contents-created', (_e, w) => {
+      let last = 0; w.setWindowOpenHandler(({ url }) => { if (isUrl(url)) shell.openExternal(url); return { action: 'deny' }; }); w.on('will-navigate', (e) => e.preventDefault());
+      w.on('render-process-gone', (_x, d) => { if (d.reason !== 'clean-exit' && Date.now() - last > 60_000) { last = Date.now(); w.reload(); } });
+    });
+    device = readSafe(at('device.json')) || {};
     device.machine ||= crypto.randomUUID().slice(0, 6);
-    device.launch ||= detect();
-    saveDevice(); readTargets();
+    if (device.launch) readTargets(); else detect();
+    saveDevice();
     tracker = new Tracker(device.machine);
     client = loadClient();
     session = device.account?.startsWith('g') ? loadSession() : null;
@@ -326,22 +398,24 @@ else {
     });
     win.setMenu(null);
     win.once('ready-to-show', () => win.show());
-    win.webContents.setWindowOpenHandler(({ url }) => { if (isUrl(url)) shell.openExternal(url); return { action: 'deny' }; });
-    win.webContents.on('will-navigate', (e) => e.preventDefault());
     win.on('close', (e) => {
       if (quitting) return;
       e.preventDefault(); win.hide(); showIsland(true); // stays next to the clock and keeps counting time
       if (!device.trayTold) { device.trayTold = true; saveDevice(); tray.displayBalloon({ title: 'Savepoint is still running', content: 'It sits next to the clock and keeps track of time. Right-click the icon to quit.', iconType: 'none' }); }
     });
-    win.on('query-session-end', () => { quitting = true; });
-    win.on('blur', () => showIsland(true)); win.on('hide', () => showIsland(true));
-    win.on('focus', () => { showIsland(false); if (Date.now() - (sync.at || 0) > 60_000) queueSync(0); });
+    win.on('session-end', () => { quitting = true; if (state) persist(); }); // Windows is really shutting down
+    const leave = () => { showIsland(true); if (syncTimer) queueSync(0); };
+    win.on('blur', leave); win.on('hide', leave);
+    win.on('focus', () => { if (seen()) send('morning'); showIsland(false); if (Date.now() - (sync.at || 0) > 60_000) queueSync(0); });
     win.loadURL('app://savepoint/index.html');
-    makeIsland(); makeTray(); startWatch(); startClaude(); queueSync(0);
+    makeIsland(); makeTray(); startWatch(); startClaude(); queueSync(0); seen();
+    for (const e of ['unlock-screen', 'resume']) powerMonitor.on(e, () => { locked = false; setTimeout(greet, 1500); });
+    powerMonitor.on('lock-screen', () => { locked = true; tracker.lastWork = 0; beat(); }); // a locked computer is a break: the clock stops at once
+    setInterval(() => { if (powerMonitor.getSystemIdleTime() < 600) queueSync(0); }, 5 * 60_000); // what other computers wrote
     hotkey = HOTKEYS.find((k) => globalShortcut.register(k, openQuick)) || null;
     setTimeout(commits, 4000); setInterval(commits, 5 * 60_000);
-    if (process.argv.includes('--login') && device.autorun && device.account) handlers.runLaunch();
+    if (process.argv.includes('--login') && device.autorun && device.account) handlers.runLaunch(Model.current(state)?.goal?.id);
   });
-  app.on('will-quit', () => { globalShortcut.unregisterAll(); stopClaude?.(); if (device?.account) writeJson(dataFile(), state); });
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); stopClaude?.(); if (device && state) persist(); });
   app.on('window-all-closed', () => app.quit());
 }

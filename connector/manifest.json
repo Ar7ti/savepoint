@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "savepoint",
   "display_name": "Savepoint",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Claude sees your goals in Savepoint and helps you plan them",
   "long_description": "Claude asks you questions, breaks your goals into steps and writes them to Savepoint. Later it can check things off, add to your diary and review your week. Works while Savepoint is open on this computer.",
   "author": { "name": "Kirill Jegosin" },

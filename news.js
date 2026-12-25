@@ -40,12 +40,13 @@ async function load(file, channels, force) {
 }
 // Takes an @name, a channel link or its ID
 async function resolve(input) {
-  const s = input.trim(), id = s.match(/UC[\w-]{22}/)?.[0], handle = s.match(/@([\p{L}\p{N}._-]+)/u)?.[1];
+  let s = input.trim(); try { s = decodeURIComponent(s); } catch { /* a lone % */ }
+  const id = s.match(/UC[\w-]{22}/)?.[0], handle = s.match(/youtube\.com\/(?!(?:shorts|watch|playlist|feed|live|embed|results)\b)((?:c\/|user\/|@)?[^/?#\s]+)/i)?.[1] || s.match(/@[\p{L}\p{N}._-]+/u)?.[0];
   if (!id && !handle) throw new Error('Paste a channel link or its @name.');
   let found = id;
-  if (!found) found = (await get(`https://www.youtube.com/@${encodeURIComponent(handle)}`, 'text').catch(() => '')).match(/(?:"externalId":"|channel_id=|\/channel\/)(UC[\w-]{22})/)?.[1];
+  if (!found) found = (await get(`https://www.youtube.com/${encodeURI(handle)}`, 'text').catch((e) => { if (/^4/.test(e.message)) return ''; throw new Error('No internet connection. Try again later.'); })).match(/(?:"externalId":"|channel_id=|\/channel\/)(UC[\w-]{22})/)?.[1];
   if (!found) throw new Error('Couldn’t find that channel.');
   const xml = await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${found}`, 'text').catch(() => { throw new Error('The channel isn’t responding.'); });
-  return { id: found, name: text(xml.match(/<title>([\s\S]*?)<\/title>/)?.[1]) || handle };
+  return { id: found, name: text(xml.match(/<title>([\s\S]*?)<\/title>/)?.[1]) || handle?.replace(/^.*[/@]/, '') || found };
 }
 module.exports = { DEFAULT, load, resolve, parseFeed, pickFive };

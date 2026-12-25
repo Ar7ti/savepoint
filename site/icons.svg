@@ -7,5 +7,5 @@
 <symbol id="git" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12h6M15 12h6M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></symbol>
 <symbol id="pen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 5.5v13l10.5-6.5z"/></symbol>
-<symbol id="pause" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M8.5 6v12M15.5 6v12"/></symbol>
+
 </svg>

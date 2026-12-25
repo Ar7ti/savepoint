@@ -9,10 +9,10 @@ A Windows app that keeps one main step in front of you, counts your work time an
 
 ## What it does
 
-- **One main step.** Open the app and see what to do now. *Start working* opens your work apps.
+- **One main step.** Open the app and see what to do now and where you stopped last time. *Start working* opens your apps, files and links; a goal can have its own set.
 - **Time without a timer.** It counts while a work app is in front and you are at the computer. After three idle minutes it stops.
 - **A diary that starts itself.** App time, finished steps and git commits are already there. You add what went well and what didn’t.
-- **One line over everything.** `Ctrl+Shift+Space` from any app: type `done` to close the step, `Enter` to write to the diary, `Ctrl+Enter` to add a step.
+- **One line over everything.** `Ctrl+Shift+Space` from any app: type `done` to close the step, `Enter` to keep a thought for later, `Ctrl+Enter` to add a step, `Shift+Enter` to write in the diary.
 - **Goals as routes.** Steps climb a mountain, and you see how far you have come.
 - **Claude, if you want it.** Connect your own Claude app and it helps you plan goals and review your week. Everything it writes can be undone.
 
@@ -28,11 +28,13 @@ A Windows app that keeps one main step in front of you, counts your work time an
 flowchart LR
   apps["App in front<br/>+ activity"] --> time["Work time"]
   git["Local git log"] --> diary
-  line["Ctrl+Shift+Space"] --> diary["Diary"]
+  line["Ctrl+Shift+Space"] --> later["For later"]
+  line --> diary["Diary"]
   line --> steps["Goals and steps"]
   time --> diary
   claude["Your Claude app"] <-->|"local pipe"| steps
   steps --> data[("On your computer")]
+  later --> data
   diary --> data
   data <-.->|"only if you sign in"| drive[("Your Google Drive")]
 ```
