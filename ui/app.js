@@ -367,7 +367,7 @@ function viewDiary() {
   const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, count = new Date(y, m, 0).getDate();
   const pick = (d) => { save(true); day = d === now ? null : d; month = d.slice(0, 7); render(); };
   const saved = h('span', { id: 'saved' }, filled(e) ? 'Saved' : '');
-  const field = (f, label, ph, cls) => h('section', { cls: 'field' }, h('label', { for: 'f-' + f }, label), h('textarea', { id: 'f-' + f, cls, rows: 2, placeholder: ph, spellcheck: 'false', oninput: (ev) => setDay(k, { [f]: ev.target.value }) }, e[f] || ''));
+  const field = (f, label, ph, cls) => [h('label', { for: 'f-' + f }, label), h('textarea', { id: 'f-' + f, cls, placeholder: ph, spellcheck: 'false', oninput: (ev) => setDay(k, { [f]: ev.target.value }) }, e[f] || '')];
   const res = h('div', { cls: 'found' });
   const find = () => {
     const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -385,16 +385,17 @@ function viewDiary() {
   };
   res.addEventListener('keydown', hop);
   find();
-  const at = (d) => fmt(d, { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) !== now.slice(0, 4) && { year: 'numeric' }) });
-  return frame('Diary', k === now ? 'Today' : cap(when(k).replace('on ', '')), [
-    h('button', { cls: 'btn sm sq ghost', 'aria-label': 'Previous day', title: 'Previous day (Alt+←)', onclick: () => pick(back(k, 1)) }, icon('chevron-left')),
-    h('button', { cls: 'btn sm sq ghost', 'aria-label': 'Next day', title: 'Next day (Alt+→)', disabled: k >= now, onclick: () => pick(back(k, -1)) }, icon('chevron-right')),
-    k !== now && h('button', { cls: 'btn sm', onclick: () => pick(now) }, 'Today')],
+  // A notebook spread: the day and what was done on the left page, how it went and tomorrow on the right
+  return frame('Diary', k === now ? 'Today' : cap(when(k).replace('on ', '')), [k !== now && h('button', { cls: 'btn sm', onclick: () => pick(now) }, 'Today')],
   h('div', { cls: 'diary' },
-    h('article', { cls: 'paper' }, h('header', {}, h('h1', {}, at(k)), saved),
-      field('did', 'What I did', 'In your own words, one line is enough'),
-      auto.length > 0 && h('div', { cls: 'auto' }, h('small', {}, 'Logged by itself'), h('ul', {}, auto.map(([i, t]) => h('li', {}, icon(i), h('span', {}, t))))),
-      field('good', 'What went well', 'What made you happy'), field('bad', 'What went badly', 'What got in the way and why'), field('next', 'Where I’ll start tomorrow', 'One clear step', 'short')),
+    h('div', { cls: 'desk' },
+      h('article', { cls: 'sheet l' }, h('header', {}, h('h1', {}, fmt(k, { day: 'numeric', month: 'long', ...(k.slice(0, 4) !== now.slice(0, 4) && { year: 'numeric' }) })),
+        h('button', { 'aria-label': 'Previous day', title: 'Previous day (Alt+←)', onclick: () => pick(back(k, 1)) }, icon('chevron-left')),
+        h('button', { 'aria-label': 'Next day', title: 'Next day (Alt+→)', disabled: k >= now, onclick: () => pick(back(k, -1)) }, icon('chevron-right'))),
+        field('did', 'What I did', 'In your own words, one line is enough'),
+        auto.length > 0 && [h('label', {}, 'Logged by itself'), h('ul', { cls: 'auto' }, auto.map(([i, t]) => h('li', {}, icon(i), h('span', {}, t))))],
+        h('div', { cls: 'meta' }, h('span', {}, fmt(k, { weekday: 'long' })), saved)),
+      h('article', { cls: 'sheet r' }, field('good', 'What went well', 'What made you happy'), field('bad', 'What went badly', 'What got in the way and why'), field('next', 'Where I’ll start tomorrow', 'One clear step', 'short'))),
     h('aside', { cls: 'cal' }, h('div', { cls: 'month' }, h('button', { 'aria-label': 'Previous month', onclick: () => shift(-1) }, icon('chevron-left')), h('b', {}, cap(new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }))), h('button', { 'aria-label': 'Next month', onclick: () => shift(1) }, icon('chevron-right'))),
       h('div', { cls: 'days' }, ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => h('span', {}, d)), Array.from({ length: lead }, () => h('i')),
         Array.from({ length: count }, (_, i) => { const d = `${month}-${pad(i + 1)}`; return h('button', { cls: `${filled(S.diary[d]) ? 'has ' : ''}${d === now ? 'now' : ''}`, 'aria-pressed': String(d === k), 'aria-label': fmt(d, { day: 'numeric', month: 'long' }), disabled: d > now, onclick: () => pick(d) }, i + 1); })),
