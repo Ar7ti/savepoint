@@ -15,12 +15,12 @@ An app for Windows and Mac that keeps one main step in front of you, counts your
 - **Hours of practice.** Write down the minutes you put into your craft. The home screen shows the total, and every 100 hours is a level.
 - **A diary that starts itself.** App time, finished steps and git commits are already there. You add what went well and what didn’t.
 - **One line over everything.** `Ctrl+Shift+Space` from any app: type `done` to close the step, `Enter` to keep a thought for later, `Ctrl+Enter` to add a step, `Shift+Enter` to write in the diary. On a Mac it is `Cmd` instead of `Ctrl`.
-- **Goals as routes.** Steps climb a mountain, and you see how far you have come.
+- **Goals in the sidebar.** Every goal sits in the sidebar with its progress; tick off a step and the next one becomes the main step.
 - **Claude, if you want it.** Connect your own Claude app and it helps you plan goals and review your week. Everything it writes can be undone.
 
 <table>
-<tr><td width="50%"><img src="site/shots/today.webp" alt="Home screen: yesterday’s note and one main step"><br><b>Today</b></td><td width="50%"><img src="site/shots/goals.webp" alt="Goals: steps on a route up a mountain"><br><b>Goals</b></td></tr>
-<tr><td width="50%"><img src="site/shots/diary.webp" alt="Diary: an open notebook on a desk"><br><b>Diary</b></td><td width="50%"><img src="site/shots/path.webp" alt="My path: hours, streak and a year of activity"><br><b>Path</b></td></tr>
+<tr><td width="50%"><img src="site/shots/today.webp" alt="Home screen: yesterday’s note and one main step"><br><b>Today</b></td><td width="50%"><img src="site/shots/goals.webp" alt="Goals: a goal with its steps"><br><b>Goals</b></td></tr>
+<tr><td width="50%"><img src="site/shots/diary.webp" alt="Diary: a notebook spread with ruled pages"><br><b>Diary</b></td><td width="50%"><img src="site/shots/path.webp" alt="My path: hours, streak and a year of activity"><br><b>Path</b></td></tr>
 </table>
 
 ## How it works
@@ -92,7 +92,7 @@ Electron with plain HTML, CSS and JavaScript, no framework.
 | `google.js`, `news.js`, `git.js` | sign-in and Drive, news, commits |
 | `claude.js`, `connector/` | the Claude connection (MCP extension) |
 | `ui/app.js`, `ui/merge.js` | screens, data and rules |
-| `ui/scene.js`, `ui/art/` | the live WebGL scene and its renders |
-| `art/` | Blender scripts for the lake, the mountain and the desk |
+| `ui/art/`, `ui/fonts/` | the icon and the bundled fonts |
+| `art/` | Blender scripts for the icon and the earlier scenes |
 | `test/`, `.github/workflows/mac.yml` | tests, and the Mac build with a check that opens the built app |
 | `site/` | the website; its demo runs the same `ui/` with made-up data |

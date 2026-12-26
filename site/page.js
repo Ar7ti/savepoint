@@ -31,14 +31,13 @@ if (tabs) {
   const take = () => { mine = true; tabs.classList.add('mine'); };
   b.forEach((x, i) => { x.onclick = () => { take(); show(i); }; });
   tabs.addEventListener('animationend', () => mine || show((b.findIndex((x) => x.getAttribute('aria-pressed') === 'true') + 1) % b.length));
-  const lake = (on) => { if (app?.scene) app.scene.on = on && !['goals', 'diary'].includes(app.document.body.dataset.v); };
-  seen(box, (on) => { tabs.classList.toggle('live', on); lake(on); }, .1);
+  seen(box, (on) => { tabs.classList.toggle('live', on); }, .1);
   const run = () => {
     const f = document.createElement('iframe'); f.title = 'Savepoint demo with made-up data'; f.src = 'demo/?v=dev';
     f.onload = async () => {
       const w = f.contentWindow, d = w.document; for (let i = 0; i < 100 && !d.querySelector('#rail button'); i++) await wait(50);
       if (!d.querySelector('#rail button')) return f.remove(); // the pictures stay
-      await Promise.race([w.scene?.ready, wait(6000)]);
+      await wait(300);
       app = w; show(b.findIndex((x) => x.getAttribute('aria-pressed') === 'true')); box.classList.add('ready'); $('#try').hidden = false;
       for (const e of ['pointermove', 'pointerdown', 'keydown']) d.addEventListener(e, take, { once: true });
       new w.MutationObserver(() => { const i = names.indexOf(d.body.dataset.v); if (i >= 0) mark(i); }).observe(d.body, { attributeFilter: ['data-v'] });
