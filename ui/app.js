@@ -666,7 +666,7 @@ api.onState((next) => {
 // A new day or a new light redraws the screen, but not under the person's hands. Coming back on a new day turns the page even if the cursor was left in the diary.
 let shown = today(), hour;
 function turnPage(back) {
-  const hr = new Date().getHours(), light = hr < 4 ? 0 : hr < 12 ? 1 : hr < 17 ? 2 : hr < 20 ? 3 : 4, next = today() !== shown; if (!next && light === hour || typing() && !(back && next)) return;
+  const hr = new Date().getHours(), light = [4, 5, 12, 17, 20, 23].filter((x) => hr >= x).length, next = today() !== shown; if (!next && light === hour || typing() && !(back && next)) return;
   shown = today(); hour = light; if (next && !day) month = null; if (typing()) document.activeElement.blur(); render();
 }
 setInterval(turnPage, 60_000); addEventListener('focus', () => turnPage(true));
@@ -683,7 +683,7 @@ addEventListener('keydown', (e) => {
   // Alt and the arrows turn the diary's pages and walk through the goals
   const v = document.body.dataset.v, alt = e.altKey && !e.ctrlKey && !e.metaKey && !sheet.open && !(MAC && typing());
   if (alt && v === 'diary' && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); $(`[aria-label="${e.key === 'ArrowLeft' ? 'Previous' : 'Next'} day"]:not(:disabled)`)?.click(); }
-  if (alt && v === 'goals' && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); const l = [...rail.querySelectorAll('.gl')], i = l.findIndex((b) => b.getAttribute('aria-current')); l[i + (e.key === 'ArrowUp' ? -1 : 1)]?.click(); }
+  if (alt && v === 'goals' && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); const g = kids(null).sort((x, y) => x.ord - y.ord), l = [...g.filter((x) => !x.done && x.state !== 'later'), ...g.filter((x) => !x.done && x.state === 'later'), ...g.filter((x) => x.done)], n = l[l.findIndex((x) => x.id === goalId) + (e.key === 'ArrowUp' ? -1 : 1)]; if (n) { goalId = n.id; go('goals'); } }
 });
 if (run) run.seen ||= run.start; if (run && !(run.start && elapsed() < 12 * 3600e3)) { run = null; localStorage.removeItem('run'); }
 const news = () => { if (info.account) api.news(false).then((f) => { feed = f; fresh(); }, () => {}); };
