@@ -403,9 +403,9 @@ else {
     }
     const room = screen.getPrimaryDisplay().workAreaSize; // a small laptop screen gets a smaller window
     win = new BrowserWindow({
-      width: Math.min(1376, room.width), height: Math.min(900, room.height), minWidth: 1040, minHeight: 680, show: false, backgroundColor: '#1a2127', title: 'Savepoint',
+      width: Math.min(1376, room.width), height: Math.min(900, room.height), minWidth: 1040, minHeight: 680, show: false, backgroundColor: '#070708', title: 'Savepoint',
       icon: path.join(__dirname, 'build', 'icon.png'),
-      titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#f4f1ec', height: 40 },
+      titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#ededee', height: 40 },
       webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
     });
     if (MAC) Menu.setApplicationMenu(Menu.buildFromTemplate(['appMenu', 'fileMenu', 'editMenu', 'windowMenu'].map((role) => ({ role })))); else win.setMenu(null);
