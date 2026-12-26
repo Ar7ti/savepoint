@@ -3,7 +3,7 @@ const $ = (s) => document.querySelector(s), MAC = navigator.platform.startsWith(
 const view = $('#view'), sheet = $('#sheet'), rail = $('#rail'), drawer = $('#news');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S = empty(), info = {}, tab = 'today', goalId = null, day = null, month = null, query = '', feed = null, page = null, stopped = false, stale = false, drawn = '';
-const fold = { later: false, won: false }; // groups of goals in the sidebar
+const fold = {}; // groups of goals in the sidebar
 let run = JSON.parse(localStorage.getItem('run') || 'null');
 const icons = {}; // app icons: path -> image
 
@@ -411,7 +411,7 @@ function weeks() {
 function year() {
   const list = weeks(), most = Math.max(300, ...list.map((w) => w.min)) / 60, unit = [1, 2, 5, 10, 20, 50].find((x) => most / x <= 4) || 100, max = Math.ceil(most / unit) * unit * 60;
   const short = (d) => fmt(d, { day: 'numeric', month: 'short' }), ago = (t) => 51 - Math.floor((date(today()) - date(today(t))) / 864e5 / 7);
-  const flags = kids(null).filter((g) => g.done && g.doneAt && ago(g.doneAt) >= 0).sort((a, b) => a.doneAt - b.doneAt).map((g) => { const i = ago(g.doneAt); return h('button', { cls: `flag${i > 38 ? ' left' : ''}`, style: `--i:${i};--h:${list[i].min / max}`, onclick: () => { goalId = g.id; go('goals'); } }, icon('flag'), h('span', {}, g.t)); });
+  const flags = kids(null).filter((g) => g.done && g.doneAt && ago(g.doneAt) >= 0 && ago(g.doneAt) <= 51).sort((a, b) => a.doneAt - b.doneAt).map((g) => { const i = ago(g.doneAt); return h('button', { cls: `flag${i > 38 ? ' left' : ''}`, style: `--i:${i};--h:${list[i].min / max}`, onclick: () => { goalId = g.id; go('goals'); } }, icon('flag'), h('span', {}, g.t)); });
   const seen = new Set(), months = list.flatMap((w, i) => { const m = w.to.slice(0, 7); if (seen.has(m) || +w.to.slice(8) > 7 || i > 48) return []; seen.add(m); return [h('span', { style: `grid-column:${i + 1}/span 4` }, date(w.to).toLocaleDateString('en-GB', { month: 'short' }))]; });
   const tip = h('div', { cls: 'tip', hidden: true }, h('b'), h('span'));
   let at = 51; // the week the arrow keys are on
@@ -421,7 +421,7 @@ function year() {
   const key = (e) => { const d = { ArrowLeft: -1, ArrowRight: 1, Home: -99, End: 99 }[e.key]; if (!d) return; e.preventDefault(); at = Math.min(51, Math.max(0, at + d)); const bars = e.currentTarget.querySelector('.bars'); bars.querySelector('.on')?.classList.remove('on'); bars.children[at].classList.add('on'); show(bars.children[at], e.currentTarget); };
   const leave = (e) => { tip.hidden = true; e.currentTarget.querySelector('.bars .on')?.classList.remove('on'); };
   return h('div', { cls: 'chart' },
-    h('div', { cls: 'plot', role: 'img', tabindex: 0, 'aria-label': 'Hours of work per week over the last year. Left and right arrows go through the weeks.', onpointermove: hover, onpointerleave: () => { tip.hidden = true; }, onkeydown: key, onfocus: (e) => { if (e.currentTarget.matches(':focus-visible')) key({ key: 'End', preventDefault() {}, currentTarget: e.currentTarget }); }, onblur: leave },
+    h('div', { cls: 'plot', role: 'group', tabindex: 0, 'aria-label': 'Hours of work per week over the last year. Left and right arrows go through the weeks.', onpointermove: hover, onpointerleave: () => { tip.hidden = true; }, onkeydown: key, onfocus: (e) => { if (e.currentTarget.matches(':focus-visible')) key({ key: 'End', preventDefault() {}, currentTarget: e.currentTarget }); }, onblur: leave },
       Array.from({ length: max / 60 / unit + 1 }, (_, n) => h('div', { cls: 'grid', style: `--y:${n * unit * 60 / max}` }, h('span', {}, n ? `${n * unit} h` : '0'))),
       h('div', { cls: 'bars' }, list.map((w, i) => h('i', { 'data-i': i, cls: `${i === 51 ? 'now' : ''}${w.min ? '' : ' zero'}`, style: `--h:${w.min / max}` }))),
       h('div', { cls: 'flags' }, flags), tip),
@@ -606,7 +606,7 @@ function drawRail() {
   const goals = kids(null).sort((x, y) => x.ord - y.ord), groups = [goals.filter((g) => !g.done && g.state !== 'later'), goals.filter((g) => !g.done && g.state === 'later'), goals.filter((g) => g.done)];
   const item = (k, ic, label, onclick, more = {}, ...rest) => h('button', { cls: 'item', 'data-k': k, onclick, ...more }, ic, h('span', {}, label), rest);
   const goal = (g) => { const [d, n] = progress(g.id); return item('g' + g.id, ring(share(g.id)), g.t, () => { goalId = g.id; go('goals'); }, { cls: `item gl${g.id === cur ? ' cur' : ''}${g.done ? ' won' : ''}`, 'aria-current': tab === 'goals' && g.id === goalId ? 'true' : null, title: g.t }, n > 0 && !g.done && h('small', {}, `${d}/${n}`)); };
-  const group = (key, label, list) => { const open_ = fold[key] || tab === 'goals' && list.some((g) => g.id === goalId); return list.length > 0 && [h('button', { cls: 'fold', 'data-k': 'f-' + key, 'aria-expanded': String(open_), onclick: () => { fold[key] = !open_; drawRail(); } }, h('span', {}, label), h('small', {}, list.length), icon('chevron-right')), open_ && list.map(goal)]; };
+  const group = (key, label, list) => { const open_ = fold[key] ?? (tab === 'goals' && list.some((g) => g.id === goalId)); return list.length > 0 && [h('button', { cls: 'fold', 'data-k': 'f-' + key, 'aria-expanded': String(open_), onclick: () => { fold[key] = !open_; drawRail(); } }, h('span', {}, label), h('small', {}, list.length), icon('chevron-right')), open_ && list.map(goal)]; };
   rail.replaceChildren(
     h('div', { cls: 'r-nav' }, TABS.map(([id, i, t], n) => item(id, icon(i), t, () => go(id), { 'aria-current': tab === id ? 'page' : null, 'aria-label': t }, h('kbd', {}, `${MOD}${n + 1}`)))),
     h('div', { cls: 'r-goals' }, h('div', { cls: 'r-head' }, h('span', {}, 'Goals'), h('button', { 'data-k': 'new', title: `New goal (${MOD}N)`, 'aria-label': 'New goal', onclick: newGoal }, icon('plus'))),
@@ -666,7 +666,7 @@ api.onState((next) => {
 // A new day or a new light redraws the screen, but not under the person's hands. Coming back on a new day turns the page even if the cursor was left in the diary.
 let shown = today(), hour;
 function turnPage(back) {
-  const light = document.documentElement.dataset.mood, next = today() !== shown; if (!next && light === hour || typing() && !(back && next)) return;
+  const hr = new Date().getHours(), light = hr < 4 ? 0 : hr < 12 ? 1 : hr < 17 ? 2 : hr < 20 ? 3 : 4, next = today() !== shown; if (!next && light === hour || typing() && !(back && next)) return;
   shown = today(); hour = light; if (next && !day) month = null; if (typing()) document.activeElement.blur(); render();
 }
 setInterval(turnPage, 60_000); addEventListener('focus', () => turnPage(true));
@@ -678,10 +678,10 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && drawer.classList.contains('on')) closeNews();
   const free = (MAC ? e.metaKey : e.ctrlKey) && !e.shiftKey && !e.altKey && document.body.dataset.v !== 'welcome' && !run && !sheet.open;
   if (free && '1234'.includes(e.key)) { e.preventDefault(); go(TABS[e.key - 1][0]); }
-  if (free && e.key === ',') { e.preventDefault(); settings(); }
-  if (free && e.key.toLowerCase() === 'n') { e.preventDefault(); newGoal(); }
+  if (free && e.code === 'Comma') { e.preventDefault(); settings(); }
+  if (free && e.code === 'KeyN') { e.preventDefault(); newGoal(); }
   // Alt and the arrows turn the diary's pages and walk through the goals
-  const v = document.body.dataset.v, alt = e.altKey && !e.ctrlKey && !e.metaKey && !sheet.open;
+  const v = document.body.dataset.v, alt = e.altKey && !e.ctrlKey && !e.metaKey && !sheet.open && !(MAC && typing());
   if (alt && v === 'diary' && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); $(`[aria-label="${e.key === 'ArrowLeft' ? 'Previous' : 'Next'} day"]:not(:disabled)`)?.click(); }
   if (alt && v === 'goals' && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); const l = [...rail.querySelectorAll('.gl')], i = l.findIndex((b) => b.getAttribute('aria-current')); l[i + (e.key === 'ArrowUp' ? -1 : 1)]?.click(); }
 });

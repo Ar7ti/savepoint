@@ -11,7 +11,7 @@ const claude = require('./claude');
 const { empty, mergeState, Model } = require('./ui/merge');
 const { Tracker, quick, KNOWN } = require('./work');
 
-// A custom scheme instead of file://, otherwise WebGL can't use the scene images.
+// A custom scheme instead of file://, so the pages have a real origin for fonts, images and fetch.
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 const UI = path.join(__dirname, 'ui');
 
