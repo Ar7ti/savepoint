@@ -16,8 +16,9 @@ function parseClient(json) {
   return { id: c.client_id, secret: c.client_secret };
 }
 
+const wait = () => AbortSignal.timeout(20_000);
 async function post(url, params) {
-  const r = await fetch(url, { method: 'POST', body: new URLSearchParams(params) });
+  const r = await fetch(url, { method: 'POST', body: new URLSearchParams(params), signal: wait() });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) {
     const e = new Error(body.error_description || body.error || `Google answered ${r.status}`);
@@ -27,13 +28,16 @@ async function post(url, params) {
   return body;
 }
 
-// Sign-in in the regular browser: loopback address + PKCE.
+// Sign-in in the regular browser: loopback address + PKCE. A second attempt cancels the first.
+let cancel;
 function signIn(client, openBrowser, timeoutMs = 5 * 60_000) {
+  cancel?.();
   const verifier = b64(crypto.randomBytes(48));
   const state = b64(crypto.randomBytes(24));
   return new Promise((resolve, reject) => {
     let redirect;
     const finish = (fn, v) => { clearTimeout(timer); server.close(); fn(v); };
+    cancel = () => finish(reject, new Error('Sign-in was started again.'));
     const server = http.createServer(async (req, res) => {
       const q = new URL(req.url, redirect);
       if (q.pathname !== '/' || (!q.searchParams.has('code') && !q.searchParams.has('error'))) return res.writeHead(404).end();
@@ -49,7 +53,7 @@ function signIn(client, openBrowser, timeoutMs = 5 * 60_000) {
           code_verifier: verifier, grant_type: 'authorization_code', redirect_uri: redirect,
         });
         if (!t.scope?.includes('drive.appdata')) throw new Error('Without access to its app folder Savepoint can’t save your data. Sign in again and tick the box.');
-        const r = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: `Bearer ${t.access_token}` } });
+        const r = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: `Bearer ${t.access_token}` }, signal: wait() });
         if (!r.ok) throw new Error('Couldn’t tell whose account this is.');
         const u = await r.json();
         reply('Done', 'You can close this tab and go back to Savepoint.');
@@ -63,11 +67,11 @@ function signIn(client, openBrowser, timeoutMs = 5 * 60_000) {
     server.on('error', (e) => finish(reject, e));
     server.listen(0, '127.0.0.1', () => {
       redirect = `http://127.0.0.1:${server.address().port}`;
-      openBrowser('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+      Promise.resolve(openBrowser('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
         client_id: client.id, redirect_uri: redirect, response_type: 'code', scope: SCOPE, state,
         code_challenge: b64(crypto.createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256',
         access_type: 'offline', prompt: 'consent',
-      }));
+      }))).catch(() => finish(reject, new Error('Couldn’t open your browser.')));
     });
   });
 }
@@ -83,8 +87,8 @@ async function accessToken(client, session) {
 }
 
 async function drive(token, url, init = {}) {
-  const r = await fetch(url, { ...init, headers: { ...init.headers, authorization: `Bearer ${token}` } });
-  if (!r.ok) throw new Error(`Google Drive answered ${r.status}`);
+  const r = await fetch(url, { ...init, signal: wait(), headers: { ...init.headers, authorization: `Bearer ${token}` } });
+  if (!r.ok) throw Object.assign(new Error(`Google Drive answered ${r.status}`), { status: r.status });
   return r.json();
 }
 
@@ -105,6 +109,4 @@ async function writeRemote(token, id, state) {
   await drive(token, `https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`, { method: 'PATCH', headers: json, body: JSON.stringify(state) });
 }
 
-const revoke = (session) => fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', body: new URLSearchParams({ token: session.refresh }) }).catch(() => {});
-
-module.exports = { parseClient, signIn, accessToken, readRemote, writeRemote, revoke };
+module.exports = { parseClient, signIn, accessToken, readRemote, writeRemote };

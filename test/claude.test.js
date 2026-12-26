@@ -15,7 +15,7 @@ test('Claude: plans goals, tracks steps, and everything can be undone', () => {
   const [cv, site] = Model.kids(S, job.id);
   assert.throws(() => claude.run(S, 'set_current_step', { step_id: site.id }, 1500), /no steps inside/);
   claude.run(S, 'set_current_step', { step_id: cv.id, first_action: 'opening the file' }, 2000);
-  assert.equal(Model.current(S).title, 'Update my CV'); assert.equal(S.now.first, 'opening the file');
+  assert.equal(Model.current(S).title, 'Update my CV'); assert.equal(Model.current(S).first, 'opening the file');
   const fin = claude.run(S, 'update_items', { items: [{ id: cv.id, done: true }] }, 3000);
   assert.equal(fin.say, 'Claude checked off: Update my CV'); assert.equal(Model.current(S).title, 'Describe a project');
   claude.undo(S, [fin.back], 3500);
@@ -41,7 +41,17 @@ test('Claude: adds to the diary without overwriting; the overview returns goals,
   claude.run(S, 'create_goals', plan, now);
   const o = claude.run(S, 'get_overview', {}, now).out;
   assert.deepEqual([o.goals[0].steps_done, o.goals[2].steps_done, o.work_time[0].apps['T3 Code'], o.commits[0].message, o.diary[0].good], ['0/3', '1/1', 50, 'first', 'It got clear']);
-  claude.undo(S, [r.back], now + 1); assert.equal(S.diary['2026-12-25'].did, 'Read in the morning'); assert.equal(S.diary['2026-12-25'].good, undefined);
+  claude.undo(S, [r.back], now + 1); assert.equal(S.diary['2026-12-25'].did, 'Read in the morning'); assert.equal(S.diary['2026-12-25'].good, '');
+});
+
+test('Claude: sorts out the lines kept for later', () => {
+  const S = { ...empty(), nodes: { g: { t: 'Goal', ord: 1, state: 'now', at: 1 }, a: { t: 'Step', p: 'g', ord: 2, at: 1 }, n: { t: 'Ask about fonts', p: 'later', ord: 3, at: 1 }, m: { t: 'Warmer orange', p: 'later', ord: 4, at: 1 } } };
+  assert.deepEqual(claude.run(S, 'get_overview', {}, 5).out.for_later, [{ id: 'm', text: 'Warmer orange' }, { id: 'n', text: 'Ask about fonts' }]);
+  const r = claude.run(S, 'update_items', { items: [{ id: 'n', title: 'Ask the client about fonts', move_to: 'g' }] }, 6);
+  assert.deepEqual([Model.kids(S, 'g').map((x) => x.t), Model.later(S).length], [['Step', 'Ask the client about fonts'], 1]);
+  claude.undo(S, [r.back], 7); assert.deepEqual([S.nodes.n.p, S.nodes.n.t, Model.kids(S, 'g').length], ['later', 'Ask about fonts', 1]);
+  claude.run(S, 'delete_items', { ids: ['m'] }, 8); assert.equal(Model.later(S).length, 1);
+  assert.throws(() => claude.run(S, 'update_items', { items: [{ id: 'a', move_to: 'g' }] }, 9), /for_later lines only/); assert.throws(() => claude.run(S, 'add_steps', { parent_id: 'n', steps: [{ title: 'x' }] }, 9), /get_overview/);
 });
 
 test('Claude: the built extension talks to the app over the local pipe', async (t) => {
@@ -63,4 +73,13 @@ test('Claude: the built extension talks to the app over the local pipe', async (
   assert.equal(bad.isError, true); assert.equal(Model.kids(S, null).length, 3);
   assert.equal((await client.listPrompts()).prompts.length, 2);
   stop(); assert.equal(fs.existsSync(path.join(dir, 'claude.json')), false);
+});
+
+test('Claude: undo takes back only its own words and fields', () => {
+  const S = empty(); S.diary['2026-12-25'] = { did: 'Mine', at: 1 }; S.nodes.g = { t: 'Goal', p: null, ord: 1, at: 1 };
+  const now = new Date('2026-12-25T12:00').getTime(), w = claude.run(S, 'write_diary', { did: 'From Claude', next: 'Plan' }, now);
+  S.diary['2026-12-25'] = Model.edit(S.diary['2026-12-25'], { did: 'Mine, longer\nFrom Claude\nand more' }, now + 1);
+  claude.undo(S, [w.back], now + 2); assert.equal(S.diary['2026-12-25'].did, 'Mine, longer\nand more'); assert.equal(S.diary['2026-12-25'].next, '');
+  const e = claude.run(S, 'update_items', { items: [{ id: 'g', title: 'New name', why: 'Because' }] }, now + 3);
+  S.nodes.g = Model.edit(S.nodes.g, { t: 'My name' }, now + 4); claude.undo(S, [e.back], now + 5); assert.equal(S.nodes.g.t, 'My name'); assert.equal(S.nodes.g.why, undefined);
 });

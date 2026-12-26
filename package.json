@@ -1,9 +1,9 @@
 {
   "name": "savepoint",
   "productName": "Savepoint",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
-  "description": "Open it and pick up where you left off: goals, one main step, time and a diary for Windows",
+  "description": "Open it and pick up where you left off: goals, one main step, time and a diary for Windows and Mac",
   "author": "Kirill Jegosin",
   "main": "main.js",
   "devDependencies": {
@@ -17,7 +17,8 @@
     "start": "npm run connector && electron .",
     "test": "node --test test/*.test.js",
     "connector": "esbuild connector/server.mjs --bundle --platform=node --target=node18 --format=cjs --minify --outfile=connector/bundle/server/index.js && node connector/pack.js",
-    "dist": "npm run connector && electron-builder --win"
+    "dist": "npm run connector && electron-builder --win",
+    "dist:mac": "npm run connector && electron-builder --mac --publish never"
   },
   "build": {
     "appId": "fi.jegosin.savepoint",
@@ -32,11 +33,18 @@
       "work.js",
       "google.json",
       "ui/**",
-      "build/icon.png"
+      "build/icon.png",
+      "build/trayTemplate*.png"
     ],
     "electronLanguages": [
       "ru",
       "en-US"
+    ],
+    "extraResources": [
+      {
+        "from": "connector/savepoint.mcpb",
+        "to": "savepoint.mcpb"
+      }
     ],
     "win": {
       "target": [
@@ -47,7 +55,13 @@
           ]
         }
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "extraResources": [
+        {
+          "from": "native/fg.exe",
+          "to": "fg.exe"
+        }
+      ]
     },
     "nsis": {
       "oneClick": true,
@@ -55,15 +69,23 @@
       "artifactName": "Savepoint-Setup.${ext}",
       "deleteAppDataOnUninstall": false
     },
-    "extraResources": [
-      {
-        "from": "native/fg.exe",
-        "to": "fg.exe"
-      },
-      {
-        "from": "connector/savepoint.mcpb",
-        "to": "savepoint.mcpb"
-      }
-    ]
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon-mac.png",
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "dmg": {
+      "title": "Savepoint",
+      "artifactName": "Savepoint.${ext}"
+    }
   }
 }

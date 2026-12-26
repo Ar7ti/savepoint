@@ -1,0 +1,44 @@
+name: Mac
+on:
+  pull_request:
+    paths: ['*.js', 'package*.json', ui/**, connector/**, build/**, test/**, .github/workflows/mac.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The sign-in key is not in the repository. Without the secret (a fork) the app is built without Google sign-in.
+      - name: Google sign-in key
+        env:
+          GOOGLE_JSON: ${{ secrets.GOOGLE_JSON }}
+        run: if [ -n "$GOOGLE_JSON" ]; then printf %s "$GOOGLE_JSON" > google.json; fi
+      # Builds from a pull request are not signed unless asked. The signature is ad hoc, so there is no certificate to protect.
+      - run: npm run dist:mac
+        env:
+          CSC_FOR_PULL_REQUEST: true
+      - run: npm test
+      - name: Open the built app
+        timeout-minutes: 8
+        run: node test/mac.mjs
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: shots
+          path: dist/shots
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Savepoint.dmg
+          path: dist/Savepoint.dmg
+          compression-level: 0

@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "savepoint",
   "display_name": "Savepoint",
-  "version": "1.1.0",
+  "version": "1.3.0",
   "description": "Claude sees your goals in Savepoint and helps you plan them",
   "long_description": "Claude asks you questions, breaks your goals into steps and writes them to Savepoint. Later it can check things off, add to your diary and review your week. Works while Savepoint is open on this computer.",
   "author": { "name": "Kirill Jegosin" },
@@ -22,5 +22,5 @@
     { "name": "write_diary", "description": "Write in the diary" },
     { "name": "delete_items", "description": "Delete goals and steps" }
   ],
-  "compatibility": { "platforms": ["win32"], "runtimes": { "node": ">=18.0.0" } }
+  "compatibility": { "platforms": ["win32", "darwin"], "runtimes": { "node": ">=18.0.0" } }
 }
