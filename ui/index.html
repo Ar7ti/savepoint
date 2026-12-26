@@ -8,18 +8,16 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header id="bar"><img src="art/icon.webp" alt="" width="20" height="20"><b>Savepoint</b></header>
+<header id="bar"><img src="art/icon.webp" alt="" width="18" height="18"><b>Savepoint</b></header>
+<nav id="rail" aria-label="Sections" hidden></nav>
 <div id="stage">
-<canvas id="cv" aria-hidden="true"></canvas>
 <main id="view"></main>
-<nav id="rail" class="g" aria-label="Sections" hidden></nav>
-<aside id="news" class="g" aria-label="News" inert></aside>
-<div id="toast" class="g" role="status" aria-live="polite"></div>
+<aside id="news" aria-label="News" inert></aside>
+<div id="toast" role="status" aria-live="polite"></div>
 </div>
-<dialog id="sheet" class="g"></dialog>
+<dialog id="sheet"></dialog>
 <script src="merge.js"></script>
 <script src="icons.js"></script>
-<script src="scene.js"></script>
 <script src="sound.js"></script>
 <script src="app.js"></script>
 </body>
